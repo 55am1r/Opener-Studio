@@ -1,0 +1,9 @@
+# macOS junk
+.DS_Store
+._*
+
+# editor / tooling
+.claude/
+
+# local export artifacts
+exports/

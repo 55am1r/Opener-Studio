@@ -1,0 +1,542 @@
+/* ================= app.js — UI wiring, preview playback, uploads, export dialog ================= */
+"use strict";
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+/* ---------------- preview playback ---------------- */
+const Player = {
+  t: 0, playing: false, raf: 0, lastNow: 0, tl: null,
+  canvas: null, ctx: null,
+
+  init() {
+    this.canvas = $("#preview");
+    this.ctx = this.canvas.getContext("2d", { alpha: false });
+    this.refreshTimeline();
+  },
+  refreshTimeline() {
+    this.tl = computeTimeline();
+    this.t = clamp(this.t, 0, this.tl.total);
+    $("#scrub").max = Math.round(this.tl.total * 1000);
+    this.updateUI();
+    renderChips();
+  },
+  renderFrame() {
+    Rdr.render(this.ctx, this.t, { timeline: this.tl });
+    this.updateUI();
+  },
+  updateUI() {
+    $("#timeLabel").textContent = `${this.t.toFixed(1)} / ${this.tl.total.toFixed(1)}`;
+    $("#scrub").value = Math.round(this.t * 1000);
+    $$("#sceneChips .chip").forEach((chip) => {
+      const s = this.tl.scenes[+chip.dataset.i];
+      chip.classList.toggle("active", s && this.t >= s.start && this.t < s.start + s.dur);
+    });
+  },
+
+  videoScenes() {
+    return [
+      [Assets.videos.introvid, this.tl.introScene],
+      [Assets.videos.titlevid, this.tl.titleScene],
+    ].filter(([v, sc]) => v && sc);
+  },
+  syncVideos() {
+    for (const [v, sc] of this.videoScenes()) {
+      const inScene = this.t >= sc.start - 0.05 && this.t < sc.start + sc.dur;
+      if (this.playing && inScene) {
+        v.muted = true; // audio comes from the mixdown plan via WebAudio for consistency
+        const want = clamp(this.t - sc.start, 0, Math.max(0, (v.duration || 1) - 0.05));
+        if (v.paused) { try { v.currentTime = want; } catch (e) {} v.play().catch(() => {}); }
+        else if (Math.abs(v.currentTime - want) > 0.3) { try { v.currentTime = want; } catch (e) {} }
+      } else if (!v.paused) {
+        v.pause();
+      }
+    }
+  },
+
+  async play() {
+    if (this.playing) return;
+    if (this.t >= this.tl.total - 0.05) this.t = 0;
+    this.playing = true;
+    $("#btnPlay").textContent = "⏸";
+    await AudioEngine.startPreview(this.t);
+    this.lastNow = performance.now();
+    const loop = (now) => {
+      if (!this.playing) return;
+      this.t += (now - this.lastNow) / 1000;
+      this.lastNow = now;
+      if (this.t >= this.tl.total) {
+        this.t = this.tl.total;
+        this.renderFrame();
+        this.pause(true);
+        return;
+      }
+      this.syncVideos();
+      this.renderFrame();
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  },
+  pause(atEnd = false) {
+    this.playing = false;
+    cancelAnimationFrame(this.raf);
+    $("#btnPlay").textContent = "▶";
+    AudioEngine.stopPreview();
+    for (const [v] of this.videoScenes()) { if (!v.paused) v.pause(); }
+    if (atEnd) return;
+  },
+  toggle() { this.playing ? this.pause() : this.play(); },
+  async seek(t) {
+    const wasPlaying = this.playing;
+    if (wasPlaying) this.pause();
+    this.t = clamp(t, 0, this.tl.total);
+    for (const [v, sc] of this.videoScenes()) {
+      if (this.t < sc.start - 0.5 || this.t >= sc.start + sc.dur) continue;
+      const want = clamp(this.t - sc.start, 0, Math.max(0, (v.duration || 1) - 0.05));
+      try { v.currentTime = want; } catch (e) {}
+      if (!v._seekWired) {
+        v._seekWired = true;
+        v.addEventListener("seeked", () => { if (!this.playing) this.renderFrame(); });
+      }
+    }
+    this.renderFrame();
+    if (wasPlaying) this.play();
+  },
+};
+
+/* ---------------- scene chips ---------------- */
+function renderChips() {
+  const wrap = $("#sceneChips");
+  wrap.innerHTML = "";
+  const names = { intro: "1 · Intro", choose: "2 · Choose", title: "3 · Title", episodes: "4 · Episodes", player: "5 · Player", nextep: "6 · Next" };
+  Player.tl.scenes.forEach((s, i) => {
+    const el = document.createElement("button");
+    el.className = "chip";
+    el.dataset.i = i;
+    el.textContent = `${names[s.name]}  ${s.start.toFixed(1)}s`;
+    el.onclick = () => Player.seek(s.start + 0.05);
+    wrap.appendChild(el);
+  });
+}
+
+/* ---------------- generic input bindings ---------------- */
+function applyBindings() {
+  $$("[data-bind]").forEach((el) => {
+    const path = el.dataset.bind, type = el.dataset.type;
+    const val = getPath(state, path);
+    if (type === "check") el.checked = !!val;
+    else el.value = val;
+    if (el._wired) return;
+    el._wired = true;
+    const evt = el.tagName === "SELECT" || type === "check" ? "change" : "input";
+    el.addEventListener(evt, () => {
+      let v = el.value;
+      if (type === "num") v = parseFloat(v);
+      if (type === "check") v = el.checked;
+      setPath(state, path, v);
+      onStateChanged(path);
+    });
+  });
+  updateValueLabels();
+}
+function updateValueLabels() {
+  const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+  set("#val-chooseDur", state.choose.duration.toFixed(1) + "s");
+  set("#val-titleDur", state.title.duration.toFixed(1) + "s");
+  set("#val-epsDur", state.episodes.duration.toFixed(1) + "s");
+  set("#val-playerDur", state.player.duration.toFixed(1) + "s");
+  set("#val-chromeHold", state.player.chromeHold.toFixed(1) + "s");
+  set("#val-nextTimer", state.nextep.timer + "s");
+  set("#val-nextDur", state.nextep.duration.toFixed(1) + "s");
+  set("#val-musicVol", Math.round(state.music.volume * 100) + "%");
+}
+function onStateChanged() {
+  saveState();
+  updateValueLabels();
+  Player.refreshTimeline();
+  Player.renderFrame();
+}
+
+/* ---------------- cards editor ---------------- */
+function renderCardsEditor() {
+  const wrap = $("#cardsEditor");
+  wrap.innerHTML = "";
+  const cards = state.choose.cards;
+  state.choose.selected = clamp(state.choose.selected, 0, cards.length - 1);
+  cards.forEach((card, i) => {
+    const slot = card.img;
+    const div = document.createElement("div");
+    div.className = "card-ed";
+    div.innerHTML = `
+      <div class="card-head">
+        <img class="cthumb" id="thumb-${slot}" alt="">
+        <b>Card ${i + 1}</b>
+        <button class="btn tiny" data-file="${slot}" data-accept="image/*">Photo…</button>
+        <label class="pick"><input type="radio" name="pickCard" ${state.choose.selected === i ? "checked" : ""}> cursor picks</label>
+        <button class="btn tiny del" title="Remove card" ${cards.length <= 2 ? "disabled" : ""}>✕</button>
+      </div>
+      <div class="fields">
+        <input type="text" placeholder="Label" value="${escapeAttr(card.label)}" data-k="label">
+        <input type="text" placeholder="Badge (optional)" value="${escapeAttr(card.badge)}" data-k="badge">
+      </div>`;
+    wrap.appendChild(div);
+    div.querySelector('input[type="radio"]').addEventListener("change", () => {
+      state.choose.selected = i; onStateChanged();
+    });
+    div.querySelector(".del").addEventListener("click", async () => {
+      await Assets.remove(card.img);
+      cards.splice(i, 1);
+      if (state.choose.selected >= cards.length) state.choose.selected = cards.length - 1;
+      else if (state.choose.selected > i) state.choose.selected--;
+      renderCardsEditor(); onStateChanged();
+    });
+    div.querySelectorAll("[data-k]").forEach((inp) => {
+      inp.addEventListener("input", () => { card[inp.dataset.k] = inp.value; onStateChanged(); });
+    });
+    updateThumb(slot);
+  });
+  wireFileButtons();
+}
+
+/* ---------------- episodes editor ---------------- */
+function autoEpisodeLabel() {
+  const eps = state.episodes.eps;
+  if (!eps.length) return;
+  const i = clamp(state.episodes.selected, 0, eps.length - 1);
+  state.player.episode = `S01:E${String(i + 1).padStart(2, "0")} “${(eps[i].title || "").toUpperCase()}”`;
+  const inp = $('[data-bind="player.episode"]');
+  if (inp) inp.value = state.player.episode;
+}
+
+function renderEpisodesEditor() {
+  const wrap = $("#episodesEditor");
+  wrap.innerHTML = "";
+  const eps = state.episodes.eps;
+  state.episodes.selected = clamp(state.episodes.selected, 0, eps.length - 1);
+  eps.forEach((ep, i) => {
+    const slot = ep.img;
+    const div = document.createElement("div");
+    div.className = "card-ed";
+    div.innerHTML = `
+      <div class="card-head">
+        <img class="cthumb ep" id="thumb-${slot}" alt="">
+        <b>Ep ${i + 1}</b>
+        <button class="btn tiny" data-file="${slot}" data-accept="image/*">Photo…</button>
+        <label class="pick"><input type="radio" name="pickEp" ${state.episodes.selected === i ? "checked" : ""}> cursor picks</label>
+        <button class="btn tiny del" title="Remove episode" ${eps.length <= 2 ? "disabled" : ""}>✕</button>
+      </div>
+      <div class="fields">
+        <input type="text" placeholder="Event title" value="${escapeAttr(ep.title)}" data-k="title">
+        <input type="text" placeholder="Length" value="${escapeAttr(ep.len)}" data-k="len" class="lenf">
+      </div>
+      <div class="fields">
+        <input type="text" placeholder="One-line description (optional)" value="${escapeAttr(ep.desc)}" data-k="desc">
+      </div>`;
+    wrap.appendChild(div);
+    div.querySelector('input[type="radio"]').addEventListener("change", () => {
+      state.episodes.selected = i; autoEpisodeLabel(); onStateChanged();
+    });
+    div.querySelector(".del").addEventListener("click", async () => {
+      await Assets.remove(ep.img);
+      eps.splice(i, 1);
+      if (state.episodes.selected >= eps.length) state.episodes.selected = eps.length - 1;
+      else if (state.episodes.selected > i) state.episodes.selected--;
+      autoEpisodeLabel();
+      renderEpisodesEditor(); onStateChanged();
+    });
+    div.querySelectorAll("[data-k]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        ep[inp.dataset.k] = inp.value;
+        if (inp.dataset.k === "title" && i === state.episodes.selected) autoEpisodeLabel();
+        onStateChanged();
+      });
+    });
+    updateThumb(slot);
+  });
+  wireFileButtons();
+}
+
+/* ---------------- title stars (clickable, bordered vs filled) ---------------- */
+function renderStarPicker() {
+  const wrap = $("#starPicker");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const on = i < state.title.stars;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "starbtn" + (on ? " on" : "");
+    b.textContent = on ? "★" : "☆";
+    b.onclick = () => {
+      // clicking the current top star clears it, so 1..5 and 0 are all reachable
+      state.title.stars = state.title.stars === i + 1 ? i : i + 1;
+      renderStarPicker();
+      onStateChanged();
+    };
+    wrap.appendChild(b);
+  }
+}
+
+/* ---------------- next-episode placement grid (9 icons) ---------------- */
+const NEXT_POSITIONS = [
+  "top-left", "top-center", "top-right",
+  "middle-left", "center", "middle-right",
+  "bottom-left", "bottom-center", "bottom-right",
+];
+function updateNextSizeUI() {
+  const row = $("#posterScaleRow");
+  if (row) row.style.display = state.nextep.size === "poster" ? "" : "none";
+}
+function renderNextPlacement() {
+  const wrap = $("#nextPlacement");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const colX = { left: 7, center: 15.5, right: 24 };
+  const rowY = { top: 6, middle: 11, bottom: 16 };
+  NEXT_POSITIONS.forEach((pos) => {
+    let row = "middle", col = "center";
+    if (pos !== "center") { const p = pos.split("-"); row = p[0]; col = p[1]; }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pos-cell" + (state.nextep.placement === pos ? " on" : "");
+    b.title = pos.replace("-", " ");
+    b.innerHTML =
+      `<svg width="40" height="28" viewBox="0 0 40 28" aria-hidden="true">` +
+      `<rect x="3" y="3" width="34" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>` +
+      `<rect x="${colX[col]}" y="${rowY[row]}" width="9" height="6" rx="2" fill="currentColor"/></svg>`;
+    b.onclick = () => { state.nextep.placement = pos; renderNextPlacement(); onStateChanged(); };
+    wrap.appendChild(b);
+  });
+}
+
+function escapeAttr(s) { return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+
+const EMPTY_GIF = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function updateThumb(slot) {
+  const img = document.getElementById("thumb-" + slot);
+  const it = Assets.items[slot];
+  if (img) {
+    if (it && it.url) { img.src = it.url; img.hidden = false; }
+    else if (slot === "titlebg") { img.hidden = true; }
+    else { img.src = EMPTY_GIF; }
+  }
+  const fn = document.getElementById("fname-" + slot);
+  if (fn) fn.textContent = it ? it.name : "—";
+}
+function refreshAllFileUI() {
+  ["introvid", "titlevid", "titlebg", "nextepimg", "music"].forEach(updateThumb);
+  state.choose.cards.forEach((c) => updateThumb(c.img));
+  state.episodes.eps.forEach((e) => updateThumb(e.img));
+}
+
+/* ---------------- file uploads ---------------- */
+function wireFileButtons() {
+  $$("[data-file]").forEach((btn) => {
+    if (btn._wired) return;
+    btn._wired = true;
+    btn.addEventListener("click", () => {
+      const input = $("#hiddenFile");
+      input.accept = btn.dataset.accept || "*/*";
+      input.onchange = async () => {
+        const f = input.files[0];
+        input.value = "";
+        if (!f) return;
+        btn.textContent = "…";
+        const slot = btn.dataset.file;
+        await Assets.put(slot, f, f.name);
+        btn.textContent = slot.startsWith("card") ? "Photo…" : "Upload…";
+        // the logo intro's own length drives the intro scene length
+        if (slot === "introvid" && Assets.videoMeta.introvid) {
+          state.intro.duration = clamp(Assets.videoMeta.introvid.duration || state.intro.duration, 0.5, 30);
+        }
+        refreshAllFileUI();
+        onStateChanged();
+      };
+      input.click();
+    });
+  });
+}
+
+/* ---------------- demo project ---------------- */
+async function loadDemo() {
+  const files = [
+    ["card1", "samples/card1.jpg"], ["card2", "samples/card2.jpg"], ["card3", "samples/card3.jpg"],
+    ["titlebg", "samples/title-bg.jpg"], ["introvid", "samples/clip.mp4"], ["nextepimg", "samples/ep5.jpg"],
+    ["ep1", "samples/ep1.jpg"], ["ep2", "samples/ep2.jpg"], ["ep3", "samples/ep3.jpg"],
+    ["ep4", "samples/ep4.jpg"], ["ep5", "samples/ep5.jpg"], ["ep6", "samples/ep6.jpg"],
+  ];
+  const btn = $("#btnDemo");
+  btn.disabled = true; btn.textContent = "Loading…";
+  try {
+    for (const [slot, url] of files) {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("fetch failed " + url);
+      const blob = await r.blob();
+      await Assets.put(slot, blob, url.split("/").pop());
+    }
+    state = DEFAULT_STATE();
+    state.intro.duration = clamp(Assets.videoMeta.introvid ? Assets.videoMeta.introvid.duration : 4, 0.5, 30);
+    state.nextep.enabled = true;
+    autoEpisodeLabel();
+    saveState();
+    applyBindings();
+    renderCardsEditor();
+    renderEpisodesEditor();
+    renderStarPicker();
+    renderNextPlacement();
+    updateNextSizeUI();
+    refreshAllFileUI();
+    Player.refreshTimeline();
+    Player.seek(0);
+  } catch (e) {
+    alert("Could not load the demo files — run the app via serve.py (see README) or upload your own photos.\n" + e.message);
+  }
+  btn.disabled = false; btn.textContent = "Load demo project";
+}
+
+/* ---------------- export dialog ---------------- */
+const ExportUI = {
+  lastBlobUrl: null,
+  open() {
+    $("#exportModal").hidden = false;
+    $("#exportForm").hidden = false;
+    $("#exportProgress").hidden = true;
+    $("#exportDone").hidden = true;
+    const slug = (state.title.title || "opener").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    $("#expName").value = slug || "wedding-opener";
+  },
+  close() { $("#exportModal").hidden = true; },
+  saveBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  },
+  async start() {
+    const w = parseInt($("#expRes").value, 10);
+    const h = w === 3840 ? 2160 : 1080;
+    const fps = parseInt($("#expFps").value, 10);
+    const base = ($("#expName").value.trim() || "wedding-opener");
+    const mode = $("#expMode").value;
+    $("#exportForm").hidden = true;
+    $("#exportProgress").hidden = false;
+    Player.pause();
+    try {
+      if (mode === "sections") {
+        const scenes = computeTimeline().scenes;
+        const n = scenes.length;
+        if (!n) throw new Error("No scenes are enabled to export.");
+        const saved = [];
+        for (let i = 0; i < n; i++) {
+          const sc = scenes[i];
+          const blob = await Exporter.exportVideo({
+            width: w, height: h, fps, timeline: Exporter.sceneTimeline(sc),
+            onProgress: (p, msg) => {
+              $("#expBar").style.width = Math.round(((i + p) / n) * 100) + "%";
+              $("#expStatus").textContent = `Section ${i + 1}/${n} · ${sc.name} — ${msg}`;
+            },
+          });
+          const fname = `${base}-${i + 1}-${sc.name}.mp4`;
+          this.saveBlob(blob, fname);
+          saved.push(fname);
+          await Exporter.sleep(400); // give each download a moment to start
+        }
+        $("#exportProgress").hidden = true;
+        $("#exportDone").hidden = false;
+        $("#expDownload").style.display = "none";
+        $("#expDoneMsg").textContent = `Done — ${saved.length} section files saved to your Downloads.`;
+      } else {
+        const blob = await Exporter.exportVideo({
+          width: w, height: h, fps,
+          onProgress: (p, msg) => {
+            $("#expBar").style.width = Math.round(p * 100) + "%";
+            $("#expStatus").textContent = msg;
+          },
+        });
+        if (this.lastBlobUrl) URL.revokeObjectURL(this.lastBlobUrl);
+        this.lastBlobUrl = URL.createObjectURL(blob);
+        const a = $("#expDownload");
+        a.href = this.lastBlobUrl; a.download = base + ".mp4"; a.style.display = "";
+        a.click(); // trigger the save immediately
+        $("#exportProgress").hidden = true;
+        $("#exportDone").hidden = false;
+        $("#expDoneMsg").textContent = `Done — ${base}.mp4 (${(blob.size / 1e6).toFixed(1)} MB) saved to your Downloads.`;
+      }
+    } catch (e) {
+      $("#exportProgress").hidden = true;
+      $("#exportForm").hidden = false;
+      if (String(e.message) !== "cancelled") alert("Export failed: " + e.message);
+    }
+  },
+};
+
+/* ---------------- boot ---------------- */
+(async function boot() {
+  loadState();
+  await Assets.openDB();
+  await Assets.loadAll();
+  try { await document.fonts.load('80px Anton'); await document.fonts.ready; } catch (e) {}
+
+  Player.init();
+  applyBindings();
+  renderCardsEditor();
+  renderEpisodesEditor();
+  renderStarPicker();
+  renderNextPlacement();
+  updateNextSizeUI();
+  refreshAllFileUI();
+  wireFileButtons();
+  Player.renderFrame();
+
+  $('[data-bind="nextep.size"]').addEventListener("change", updateNextSizeUI);
+
+  $("#btnAddCard").onclick = () => {
+    if (state.choose.cards.length >= MAX_CARDS) return alert("Maximum " + MAX_CARDS + " cards.");
+    state.choose.cards.push({ img: newAssetId(), label: "New Event", badge: "" });
+    renderCardsEditor(); onStateChanged();
+  };
+  $("#btnAddEp").onclick = () => {
+    if (state.episodes.eps.length >= MAX_EPISODES) return alert("Maximum " + MAX_EPISODES + " episodes.");
+    state.episodes.eps.push({ img: newAssetId(), title: "New Event", len: "30m", desc: "" });
+    renderEpisodesEditor(); onStateChanged();
+  };
+
+  $("#btnPlay").onclick = () => Player.toggle();
+  $("#btnStop").onclick = () => Player.seek(0);
+  $("#scrub").addEventListener("input", (e) => Player.seek(+e.target.value / 1000));
+  $("#btnDemo").onclick = loadDemo;
+  $("#btnReset").onclick = async () => {
+    if (!confirm("Reset all text and remove uploaded files?")) return;
+    state = DEFAULT_STATE();
+    saveState();
+    for (const slot of Object.keys(Assets.items)) await Assets.remove(slot);
+    applyBindings(); renderCardsEditor(); renderEpisodesEditor(); renderStarPicker(); renderNextPlacement(); updateNextSizeUI(); refreshAllFileUI();
+    Player.refreshTimeline(); Player.seek(0);
+  };
+  $("#btnPng").onclick = () => {
+    const a = document.createElement("a");
+    a.href = Player.canvas.toDataURL("image/png");
+    a.download = "opener-frame.png";
+    a.click();
+  };
+  $("#btnExport").onclick = () => ExportUI.open();
+  $("#expStart").onclick = () => ExportUI.start();
+  $("#expCancel").onclick = () => ExportUI.close();
+  $("#expClose").onclick = () => ExportUI.close();
+  $("#expAbort").onclick = () => { Exporter.cancelled = true; };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target.matches("input, textarea, select")) return;
+    if (e.code === "Space") { e.preventDefault(); Player.toggle(); }
+    if (e.code === "ArrowRight") Player.seek(Player.t + (e.shiftKey ? 1 : 1 / 24));
+    if (e.code === "ArrowLeft") Player.seek(Player.t - (e.shiftKey ? 1 : 1 / 24));
+  });
+
+  // re-render when structural inputs change (enable toggles change the timeline)
+  $$(".sec-check").forEach((el) => {
+    el.addEventListener("change", () => { Player.refreshTimeline(); Player.renderFrame(); });
+  });
+  // keep the summary toggle from firing when clicking the enable checkbox
+  $$(".sec-check").forEach((el) => el.addEventListener("click", (e) => e.stopPropagation()));
+})();

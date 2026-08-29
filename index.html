@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wedding Opener Studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="brand-red">OPENER</span> STUDIO <span class="brand-sub">Netflix-style wedding openers</span></div>
+  <div class="top-actions">
+    <button id="btnDemo" class="btn ghost" title="Loads the demo photos & clip (from your reference) into the project">Load demo project</button>
+    <button id="btnPng" class="btn ghost" title="Save the currently shown frame as a PNG">Frame → PNG</button>
+    <button id="btnReset" class="btn ghost danger">Reset</button>
+    <button id="btnExport" class="btn primary">⬇ Export MP4</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ LEFT: CONTROLS ============ -->
+  <aside id="panel">
+
+    <details open class="sec">
+      <summary>Branding</summary>
+      <div class="sec-body">
+        <label class="row"><span>Wordmark text</span><input data-bind="brand.wordmark" data-type="text" maxlength="14"></label>
+        <label class="row"><span>Accent color</span><input data-bind="brand.accent" data-type="color" type="color"></label>
+        <p class="hint">The wordmark appears top-left on every screen. Every text on every screen below is replaceable too.</p>
+      </div>
+    </details>
+
+    <details open class="sec">
+      <summary><input type="checkbox" data-bind="intro.enabled" data-type="check" class="sec-check"> 1 · Logo intro <em>(your video)</em></summary>
+      <div class="sec-body">
+        <div class="filerow"><span>Logo intro video</span><button class="btn tiny" data-file="introvid" data-accept="video/*">Upload…</button><span class="fname" id="fname-introvid">—</span></div>
+        <p class="hint">Upload your own logo intro (mp4/mov, with its own sound). It plays first, then the opener continues. Its length sets the intro length automatically.</p>
+      </div>
+    </details>
+
+    <details open class="sec">
+      <summary><input type="checkbox" data-bind="choose.enabled" data-type="check" class="sec-check"> 2 · “Choose one to watch”</summary>
+      <div class="sec-body">
+        <label class="row"><span>Heading</span><input data-bind="choose.heading" data-type="text"></label>
+        <label class="row"><span>Bottom button</span><input data-bind="choose.moreText" data-type="text"></label>
+        <div id="cardsEditor"></div>
+        <button class="btn tiny add" id="btnAddCard">＋ Add card</button>
+        <label class="row"><span>Duration <b class="val" id="val-chooseDur"></b></span><input type="range" min="3.5" max="9" step="0.1" data-bind="choose.duration" data-type="num"></label>
+        <p class="hint">Add up to 8 cards — the row shrinks to fit. Pick which one the cursor clicks.</p>
+      </div>
+    </details>
+
+    <details open class="sec">
+      <summary><input type="checkbox" data-bind="title.enabled" data-type="check" class="sec-check"> 3 · Title page</summary>
+      <div class="sec-body">
+        <div class="filerow"><span>Background video</span><button class="btn tiny" data-file="titlevid" data-accept="video/*">Upload…</button><span class="fname" id="fname-titlevid">—</span></div>
+        <div class="filerow"><span>Background photo</span><button class="btn tiny" data-file="titlebg" data-accept="image/*">Upload…</button><span class="fname" id="fname-titlebg">—</span></div>
+        <img class="thumb" id="thumb-titlebg" alt="" hidden>
+        <p class="hint">A background video (if uploaded) plays behind the title; otherwise the photo is used.</p>
+        <label class="row"><span>Main title</span><input data-bind="title.title" data-type="text"></label>
+        <div class="row2">
+          <label class="row"><span>Badge letter</span><input data-bind="title.badgeLetter" data-type="text" maxlength="2" class="short"></label>
+          <label class="row"><span>Badge text</span><input data-bind="title.badgeText" data-type="text" class="short"></label>
+        </div>
+        <label class="row"><span>Stars</span><div id="starPicker" class="stars-pick"></div></label>
+        <label class="col"><span>Description (one line per row)</span><textarea rows="4" data-bind="title.desc" data-type="text"></textarea></label>
+        <div class="row2">
+          <label class="row"><span>Play button</span><input data-bind="title.playText" data-type="text" class="short"></label>
+          <label class="row"><span>Info button</span><input data-bind="title.moreText" data-type="text" class="short"></label>
+        </div>
+        <label class="row"><span>Close button</span><input data-bind="title.closeText" data-type="text" class="short"></label>
+        <label class="row"><span>Top menu (comma separated)</span><input data-bind="title.nav" data-type="text"></label>
+        <label class="row"><span>Bottom tabs (comma separated)</span><input data-bind="title.tabs" data-type="text"></label>
+        <label class="row"><span>Duration <b class="val" id="val-titleDur"></b></span><input type="range" min="3.5" max="8" step="0.1" data-bind="title.duration" data-type="num"></label>
+      </div>
+    </details>
+
+    <details open class="sec">
+      <summary><input type="checkbox" data-bind="episodes.enabled" data-type="check" class="sec-check"> 4 · Episodes list</summary>
+      <div class="sec-body">
+        <div class="row2">
+          <label class="row"><span>Heading</span><input data-bind="episodes.heading" data-type="text" class="short"></label>
+          <label class="row"><span>Season pill</span><input data-bind="episodes.seasonText" data-type="text" class="short"></label>
+        </div>
+        <div id="episodesEditor"></div>
+        <button class="btn tiny add" id="btnAddEp">＋ Add episode</button>
+        <label class="row"><span>Duration <b class="val" id="val-epsDur"></b></span><input type="range" min="4" max="10" step="0.1" data-bind="episodes.duration" data-type="num"></label>
+        <p class="hint">Event-wise episodes (Bride Making, Groom Making, Haldi, Sangeeth…) — add up to 10, remove any, and pick which one the cursor clicks. The list auto-scrolls to it. The player’s episode label follows the picked episode.</p>
+      </div>
+    </details>
+
+    <details open class="sec">
+      <summary><input type="checkbox" data-bind="player.enabled" data-type="check" class="sec-check"> 5 · Player <em>(green screen)</em></summary>
+      <div class="sec-body">
+        <p class="hint">The film area is a solid green screen — composite your actual footage into it later. The Netflix-style controls animate on top.</p>
+        <label class="row"><span>Episode label</span><input data-bind="player.episode" data-type="text"></label>
+        <label class="row"><span>Scene length <b class="val" id="val-playerDur"></b></span><input type="range" min="3" max="60" step="0.5" data-bind="player.duration" data-type="num"></label>
+        <label class="row"><span>Controls visible for <b class="val" id="val-chromeHold"></b></span><input type="range" min="1" max="6" step="0.1" data-bind="player.chromeHold" data-type="num"></label>
+        <div class="row2">
+          <label class="row"><span>Left label</span><input data-bind="player.speedText" data-type="text" class="short"></label>
+          <label class="row"><span>Center label</span><input data-bind="player.lockText" data-type="text" class="short"></label>
+        </div>
+        <label class="row"><span>Right label</span><input data-bind="player.subsText" data-type="text" class="short"></label>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary><input type="checkbox" data-bind="nextep.enabled" data-type="check" class="sec-check"> 6 · Next episode card</summary>
+      <div class="sec-body">
+        <div class="filerow"><span>Card image</span><button class="btn tiny" data-file="nextepimg" data-accept="image/*">Upload…</button><span class="fname" id="fname-nextepimg">—</span></div>
+        <img class="thumb" id="thumb-nextepimg" alt="" hidden>
+        <label class="row"><span>Image zoom</span><input type="range" min="1" max="3" step="0.05" data-bind="nextep.img.zoom" data-type="num"></label>
+        <label class="row"><span>Image ← →</span><input type="range" min="0" max="1" step="0.01" data-bind="nextep.img.fx" data-type="num"></label>
+        <label class="row"><span>Image ↑ ↓</span><input type="range" min="0" max="1" step="0.01" data-bind="nextep.img.fy" data-type="num"></label>
+        <p class="hint">Zoom and nudge to choose exactly which section of your image the card shows.</p>
+        <label class="row"><span>Label</span><input data-bind="nextep.label" data-type="text" class="short"></label>
+        <label class="row"><span>Title</span><input data-bind="nextep.title" data-type="text"></label>
+        <label class="row"><span>Subtitle</span><input data-bind="nextep.subtitle" data-type="text"></label>
+        <label class="row"><span>Countdown from <b class="val" id="val-nextTimer"></b></span><input type="range" min="3" max="15" step="1" data-bind="nextep.timer" data-type="num"></label>
+        <p class="hint">Put <b>{Timer}</b> in the subtitle to show the live countdown — e.g. “Playing in {Timer}…”.</p>
+        <label class="row"><span>Card size</span>
+          <select data-bind="nextep.size" data-type="select">
+            <option value="compact">Compact bar</option>
+            <option value="banner">Wide banner</option>
+            <option value="poster">Tall poster</option>
+          </select></label>
+        <label class="row" id="posterScaleRow"><span>Poster size</span>
+          <select data-bind="nextep.posterScale" data-type="select">
+            <option value="small">Small</option>
+            <option value="medium">Medium</option>
+            <option value="large">Large</option>
+          </select></label>
+        <label class="col"><span>Position</span><div id="nextPlacement" class="pos-grid"></div></label>
+        <label class="row"><span>Animation</span>
+          <select data-bind="nextep.animation" data-type="select">
+            <option value="slide-up">Slide up</option>
+            <option value="slide-left">Slide from left</option>
+            <option value="slide-right">Slide from right</option>
+            <option value="fade">Fade in</option>
+            <option value="scale">Scale in</option>
+          </select></label>
+        <label class="row"><span>Duration <b class="val" id="val-nextDur"></b></span><input type="range" min="3" max="12" step="0.5" data-bind="nextep.duration" data-type="num"></label>
+        <p class="hint">A Netflix-style “next episode” card over a green screen — composite it at the end of your film.</p>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>Music</summary>
+      <div class="sec-body">
+        <div class="filerow"><span>Background music</span><button class="btn tiny" data-file="music" data-accept="audio/*">Upload…</button><span class="fname" id="fname-music">—</span></div>
+        <label class="row"><span>Starts at</span>
+          <select data-bind="music.from" data-type="select">
+            <option value="intro">Beginning (with intro)</option>
+            <option value="choose">After the intro</option>
+          </select></label>
+        <label class="row"><span>Volume <b class="val" id="val-musicVol"></b></span><input type="range" min="0" max="1" step="0.05" data-bind="music.volume" data-type="num"></label>
+        <label class="row check"><input type="checkbox" data-bind="music.fadeOut" data-type="check"><span>Fade out at the end</span></label>
+        <p class="hint">Tip: the cursor click sounds are built-in and your logo intro keeps its own audio. Upload your licensed track here and everything is mixed into the exported MP4.</p>
+      </div>
+    </details>
+
+  </aside>
+
+  <!-- ============ RIGHT: PREVIEW ============ -->
+  <section class="stage">
+    <div class="canvas-wrap"><canvas id="preview" width="1920" height="1080"></canvas></div>
+    <div class="transport">
+      <button id="btnPlay" class="btn play" title="Space">▶</button>
+      <button id="btnStop" class="btn" title="Back to start">⏮</button>
+      <span id="timeLabel" class="time">0.0 / 0.0</span>
+      <input type="range" id="scrub" min="0" max="1000" value="0" step="1">
+    </div>
+    <div id="sceneChips" class="chips"></div>
+  </section>
+</main>
+
+<!-- ============ EXPORT MODAL ============ -->
+<div id="exportModal" class="modal" hidden>
+  <div class="modal-card">
+    <h2>Export video</h2>
+    <div id="exportForm">
+      <label class="row"><span>Export as</span>
+        <select id="expMode">
+          <option value="full">One full video</option>
+          <option value="sections">Individual sections</option>
+        </select></label>
+      <label class="row"><span>Resolution</span>
+        <select id="expRes">
+          <option value="1920">1080p (1920 × 1080)</option>
+          <option value="3840">4K (3840 × 2160)</option>
+        </select></label>
+      <label class="row"><span>Frame rate</span>
+        <select id="expFps"><option>24</option><option>25</option><option>30</option></select></label>
+      <label class="row"><span>File name</span><input id="expName" type="text" value="wedding-opener"></label>
+      <p class="hint" id="expHint">Rendered frame-by-frame with sound (logo-intro audio, clicks, music) into an MP4. “Individual sections” saves each scene as its own file. Use Chrome/Edge for export.</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="expCancel">Cancel</button>
+        <button class="btn primary" id="expStart">Start export</button>
+      </div>
+    </div>
+    <div id="exportProgress" hidden>
+      <div class="progress"><div id="expBar"></div></div>
+      <p id="expStatus">Preparing…</p>
+      <div class="modal-actions"><button class="btn ghost" id="expAbort">Cancel export</button></div>
+    </div>
+    <div id="exportDone" hidden>
+      <p id="expDoneMsg">Done!</p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="expClose">Close</button>
+        <a class="btn primary" id="expDownload" download>Save MP4 again</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="hiddenFile" hidden>
+
+<script src="vendor/mp4-muxer.min.js"></script>
+<script src="js/state.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
