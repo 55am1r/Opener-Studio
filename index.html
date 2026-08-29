@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="vendor/fa/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 
@@ -206,15 +206,18 @@
     <div class="transport">
       <button id="btnPlay" class="btn play" title="Space"><i class="fa-solid fa-play"></i></button>
       <button id="btnStop" class="btn" title="Back to start"><i class="fa-solid fa-backward-step"></i></button>
-      <span id="timeLabel" class="time">0.0 / 0.0</span>
+      <span id="curTime" class="time">0.0</span>
       <input type="range" id="scrub" min="0" max="1000" value="0" step="1">
+      <span id="totTime" class="time">0.0</span>
     </div>
     <div id="trimBar" class="trimbar">
-      <label class="trimchk"><input type="checkbox" id="trimEnable"><span><i class="fa-solid fa-scissors"></i> Trim</span></label>
-      <span class="trimlbl">From</span>
+      <label class="trimchk"><input type="checkbox" id="trimEnable" class="sec-check"><span><i class="fa-solid fa-scissors"></i> Trim</span></label>
+      <span class="trimlbl">In</span>
       <div class="stepper" data-trim="from"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" id="trimFrom" min="0" step="0.5" disabled><button type="button" class="step step-up" tabindex="-1">＋</button></div>
-      <span class="trimlbl">To</span>
+      <button type="button" class="step grab" data-grab="from" title="Set In to the current playhead" disabled><i class="fa-solid fa-arrow-down-to-line"></i></button>
+      <span class="trimlbl">Out</span>
       <div class="stepper" data-trim="to"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" id="trimTo" min="0" step="0.5" disabled><button type="button" class="step step-up" tabindex="-1">＋</button></div>
+      <button type="button" class="step grab" data-grab="to" title="Set Out to the current playhead" disabled><i class="fa-solid fa-arrow-down-to-line"></i></button>
       <span class="hint" id="trimHint">Only the trimmed range exports.</span>
     </div>
     <div id="sceneChips" class="chips"></div>
@@ -224,10 +227,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=10"></script>
-<script src="js/audio.js?v=10"></script>
-<script src="js/renderer.js?v=10"></script>
-<script src="js/export.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<script src="js/state.js?v=11"></script>
+<script src="js/audio.js?v=11"></script>
+<script src="js/renderer.js?v=11"></script>
+<script src="js/export.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

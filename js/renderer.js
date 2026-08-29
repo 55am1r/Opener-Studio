@@ -175,24 +175,15 @@ const Rdr = {
       ctx.moveTo(-9, 8); ctx.lineTo(9, 8); ctx.moveTo(0, -1); ctx.lineTo(0, 17);
       ctx.stroke(); ctx.shadowColor = "transparent";
     } else if (style === "hand") {
-      // white pointing hand — index finger raised, fist below, thumb on the left; tip at (0,0)
-      ctx.beginPath();
-      ctx.moveTo(-1.6, 9);
-      ctx.lineTo(-1.6, 3);
-      ctx.arc(0, 3, 1.6, Math.PI, 0);                 // rounded fingertip (tip ≈ y 1.4)
-      ctx.lineTo(1.6, 9);
-      ctx.quadraticCurveTo(6, 9, 6.5, 13);            // right side of the fist
-      ctx.lineTo(6.5, 20);
-      ctx.quadraticCurveTo(6.5, 23.5, 3, 23.5);       // bottom-right
-      ctx.lineTo(-2.5, 23.5);
-      ctx.quadraticCurveTo(-5.5, 23.5, -5.5, 20);     // bottom-left
-      ctx.lineTo(-5.5, 13.5);
-      ctx.quadraticCurveTo(-7.6, 13, -7.9, 11.3);     // thumb bump
-      ctx.quadraticCurveTo(-8.1, 10, -6.8, 10);
-      ctx.quadraticCurveTo(-5.6, 10, -5.2, 11);
-      ctx.quadraticCurveTo(-4.4, 9.3, -1.6, 9);       // back up to the finger base
-      ctx.closePath();
-      ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke();
+      // exact "hand-pointer" shape, filled white (FontAwesome glyph); index fingertip ≈ (0,0)
+      ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.font = '900 18px "Font Awesome 6 Free"';
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 0.6;
+      ctx.fillText("", -6, -1);
+      ctx.shadowColor = "transparent";
+      ctx.strokeText("", -6, -1);
+      ctx.textBaseline = "alphabetic";
     } else { // arrow (default)
       const pts = [[0, 0], [0, 19], [4.6, 14.6], [8.0, 21.6], [11.0, 20.2], [7.6, 13.3], [13.4, 13.3]];
       ctx.beginPath();

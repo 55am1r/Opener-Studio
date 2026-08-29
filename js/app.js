@@ -73,8 +73,12 @@ const Player = {
     this.updateUI();
   },
   updateUI() {
-    $("#timeLabel").textContent = `${this.t.toFixed(1)} / ${this.tl.total.toFixed(1)}`;
-    $("#scrub").value = Math.round(this.t * 1000);
+    $("#curTime").textContent = this.t.toFixed(1);
+    $("#totTime").textContent = this.tl.total.toFixed(1);
+    const scrub = $("#scrub");
+    scrub.value = Math.round(this.t * 1000);
+    const pct = this.tl.total > 0 ? (this.t / this.tl.total) * 100 : 0;
+    scrub.style.background = `linear-gradient(to right, var(--red) ${pct}%, #2a2a31 ${pct}%)`;
     $$("#sceneChips .chip").forEach((chip) => {
       const s = this.fullTl.scenes[+chip.dataset.i];
       const active = this.mode === "section"
@@ -191,6 +195,7 @@ function updateTrimBar() {
   fromInp.value = state.trim.from.toFixed(1);
   toInp.value = state.trim.to.toFixed(1);
   fromInp.disabled = toInp.disabled = !en;
+  $$("#trimBar .grab").forEach((b) => (b.disabled = !en));
   $("#trimHint").textContent = en
     ? `Exports ${(state.trim.to - state.trim.from).toFixed(1)}s of ${total.toFixed(1)}s`
     : "Only the trimmed range exports.";
@@ -218,6 +223,8 @@ function wireTrim() {
       set(which, isNaN(v) ? state.trim[which] : v);
     });
   });
+  // grab the current playhead into In / Out
+  $$("#trimBar .grab").forEach((b) => (b.onclick = () => set(b.dataset.grab, Player.t)));
 }
 
 /* ---------------- generic input bindings ---------------- */
@@ -660,7 +667,11 @@ const ExportUI = {
   loadState();
   await Assets.openDB();
   await Assets.loadAll();
-  try { await document.fonts.load('80px Anton'); await document.fonts.ready; } catch (e) {}
+  try {
+    await document.fonts.load('80px Anton');
+    await document.fonts.load('900 20px "Font Awesome 6 Free"'); // for the hand cursor drawn on canvas
+    await document.fonts.ready;
+  } catch (e) {}
 
   Player.init();
   applyBindings();
@@ -733,8 +744,16 @@ const ExportUI = {
   $("#expAbort").onclick = () => { Exporter.cancelled = true; };
 
   window.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, textarea, select")) return;
-    if (e.code === "Space") { e.preventDefault(); Player.toggle(); }
+    const el = e.target;
+    const textEntry = el && el.matches && el.matches('input[type="text"], textarea, select, [contenteditable="true"]');
+    if (e.code === "Space") {
+      if (textEntry) return;            // let space type into text fields
+      e.preventDefault();
+      if (el && el.tagName === "BUTTON") el.blur(); // don't also trigger a focused button
+      Player.toggle();                  // play/pause the active preview
+      return;
+    }
+    if (textEntry || (el && el.matches && el.matches("input"))) return;
     if (e.code === "ArrowRight") Player.seek(Player.t + (e.shiftKey ? 1 : 1 / 24));
     if (e.code === "ArrowLeft") Player.seek(Player.t - (e.shiftKey ? 1 : 1 / 24));
   });
