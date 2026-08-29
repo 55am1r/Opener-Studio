@@ -58,7 +58,7 @@ const Player = {
     if (this.playing) return;
     if (this.t >= this.tl.total - 0.05) this.t = 0;
     this.playing = true;
-    $("#btnPlay").textContent = "⏸";
+    $("#btnPlay").innerHTML = '<i class="fa-solid fa-pause"></i>';
     await AudioEngine.startPreview(this.t);
     this.lastNow = performance.now();
     const loop = (now) => {
@@ -80,7 +80,7 @@ const Player = {
   pause(atEnd = false) {
     this.playing = false;
     cancelAnimationFrame(this.raf);
-    $("#btnPlay").textContent = "▶";
+    $("#btnPlay").innerHTML = '<i class="fa-solid fa-play"></i>';
     AudioEngine.stopPreview();
     for (const [v] of this.videoScenes()) { if (!v.paused) v.pause(); }
     if (atEnd) return;
@@ -173,7 +173,7 @@ function renderCardsEditor() {
         <b>Card ${i + 1}</b>
         <button class="btn tiny" data-file="${slot}" data-accept="image/*">Photo…</button>
         <label class="pick"><input type="radio" name="pickCard" ${state.choose.selected === i ? "checked" : ""}> cursor picks</label>
-        <button class="btn tiny del" title="Remove card" ${cards.length <= 2 ? "disabled" : ""}>✕</button>
+        <button class="btn tiny del" title="Remove card" ${cards.length <= 2 ? "disabled" : ""}><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="fields">
         <input type="text" placeholder="Label" value="${escapeAttr(card.label)}" data-k="label">
@@ -223,7 +223,7 @@ function renderEpisodesEditor() {
         <b>Ep ${i + 1}</b>
         <button class="btn tiny" data-file="${slot}" data-accept="image/*">Photo…</button>
         <label class="pick"><input type="radio" name="pickEp" ${state.episodes.selected === i ? "checked" : ""}> cursor picks</label>
-        <button class="btn tiny del" title="Remove episode" ${eps.length <= 2 ? "disabled" : ""}>✕</button>
+        <button class="btn tiny del" title="Remove episode" ${eps.length <= 2 ? "disabled" : ""}><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="fields">
         <input type="text" placeholder="Event title" value="${escapeAttr(ep.title)}" data-k="title">
@@ -266,7 +266,7 @@ function renderStarPicker() {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "starbtn" + (on ? " on" : "");
-    b.textContent = on ? "★" : "☆";
+    b.innerHTML = on ? '<i class="fa-solid fa-star"></i>' : '<i class="fa-regular fa-star"></i>';
     b.onclick = () => {
       // clicking the current top star clears it, so 1..5 and 0 are all reachable
       state.title.stars = state.title.stars === i + 1 ? i : i + 1;
@@ -397,15 +397,16 @@ async function loadDemo() {
 /* ---------------- export dialog ---------------- */
 const ExportUI = {
   lastBlobUrl: null,
-  open() {
-    $("#exportModal").hidden = false;
+  setDefaultName() {
+    const slug = (state.title.title || "opener").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const el = $("#expName");
+    if (el) el.value = slug || "wedding-opener";
+  },
+  resetForm() {
     $("#exportForm").hidden = false;
     $("#exportProgress").hidden = true;
     $("#exportDone").hidden = true;
-    const slug = (state.title.title || "opener").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-    $("#expName").value = slug || "wedding-opener";
   },
-  close() { $("#exportModal").hidden = true; },
   saveBlob(blob, name) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -520,10 +521,9 @@ const ExportUI = {
     a.download = "opener-frame.png";
     a.click();
   };
-  $("#btnExport").onclick = () => ExportUI.open();
+  ExportUI.setDefaultName();
   $("#expStart").onclick = () => ExportUI.start();
-  $("#expCancel").onclick = () => ExportUI.close();
-  $("#expClose").onclick = () => ExportUI.close();
+  $("#expAgain").onclick = () => ExportUI.resetForm();
   $("#expAbort").onclick = () => { Exporter.cancelled = true; };
 
   window.addEventListener("keydown", (e) => {

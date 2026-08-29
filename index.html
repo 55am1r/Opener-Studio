@@ -6,17 +6,17 @@
 <title>Wedding Opener Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
 <header class="topbar">
   <div class="brand"><span class="brand-red">OPENER</span> STUDIO <span class="brand-sub">Netflix-style wedding openers</span></div>
   <div class="top-actions">
-    <button id="btnDemo" class="btn ghost" title="Loads the demo photos & clip (from your reference) into the project">Load demo project</button>
-    <button id="btnPng" class="btn ghost" title="Save the currently shown frame as a PNG">Frame → PNG</button>
-    <button id="btnReset" class="btn ghost danger">Reset</button>
-    <button id="btnExport" class="btn primary">⬇ Export MP4</button>
+    <button id="btnDemo" class="btn ghost" title="Loads the demo photos & clip (from your reference) into the project"><i class="fa-solid fa-photo-film"></i> Load demo project</button>
+    <button id="btnPng" class="btn ghost" title="Save the currently shown frame as a PNG"><i class="fa-solid fa-image"></i> Frame → PNG</button>
+    <button id="btnReset" class="btn ghost danger"><i class="fa-solid fa-arrow-rotate-left"></i> Reset</button>
   </div>
 </header>
 
@@ -47,7 +47,7 @@
         <label class="row"><span>Heading</span><input data-bind="choose.heading" data-type="text"></label>
         <label class="row"><span>Bottom button</span><input data-bind="choose.moreText" data-type="text"></label>
         <div id="cardsEditor"></div>
-        <button class="btn tiny add" id="btnAddCard">＋ Add card</button>
+        <button class="btn tiny add" id="btnAddCard"><i class="fa-solid fa-plus"></i> Add card</button>
         <label class="row"><span>Duration <b class="val" id="val-chooseDur"></b></span><input type="range" min="3.5" max="9" step="0.1" data-bind="choose.duration" data-type="num"></label>
         <p class="hint">Add up to 8 cards — the row shrinks to fit. Pick which one the cursor clicks.</p>
       </div>
@@ -86,7 +86,7 @@
           <label class="row"><span>Season pill</span><input data-bind="episodes.seasonText" data-type="text" class="short"></label>
         </div>
         <div id="episodesEditor"></div>
-        <button class="btn tiny add" id="btnAddEp">＋ Add episode</button>
+        <button class="btn tiny add" id="btnAddEp"><i class="fa-solid fa-plus"></i> Add episode</button>
         <label class="row"><span>Duration <b class="val" id="val-epsDur"></b></span><input type="range" min="4" max="10" step="0.1" data-bind="episodes.duration" data-type="num"></label>
         <p class="hint">Event-wise episodes (Bride Making, Groom Making, Haldi, Sangeeth…) — add up to 10, remove any, and pick which one the cursor clicks. The list auto-scrolls to it. The player’s episode label follows the picked episode.</p>
       </div>
@@ -162,14 +162,47 @@
       </div>
     </details>
 
+    <details open class="sec export-sec">
+      <summary><i class="fa-solid fa-download"></i> Export</summary>
+      <div class="sec-body">
+        <div id="exportForm">
+          <label class="row"><span>Export as</span>
+            <select id="expMode">
+              <option value="full">One full video</option>
+              <option value="sections">Individual sections</option>
+            </select></label>
+          <label class="row"><span>Resolution</span>
+            <select id="expRes">
+              <option value="1920">1080p (1920 × 1080)</option>
+              <option value="3840">4K (3840 × 2160)</option>
+            </select></label>
+          <label class="row"><span>Frame rate</span>
+            <select id="expFps"><option>24</option><option>25</option><option>30</option></select></label>
+          <label class="row"><span>File name</span><input id="expName" type="text" value="wedding-opener"></label>
+          <button class="btn primary block" id="expStart"><i class="fa-solid fa-download"></i> Export MP4</button>
+          <p class="hint" id="expHint">Rendered frame-by-frame with sound (logo-intro audio, clicks, music) into an MP4. “Individual sections” saves each scene as its own file. Use Chrome/Edge for export.</p>
+        </div>
+        <div id="exportProgress" hidden>
+          <div class="progress"><div id="expBar"></div></div>
+          <p id="expStatus">Preparing…</p>
+          <button class="btn ghost block" id="expAbort">Cancel export</button>
+        </div>
+        <div id="exportDone" hidden>
+          <p id="expDoneMsg">Done!</p>
+          <a class="btn primary block" id="expDownload" download><i class="fa-solid fa-download"></i> Save MP4 again</a>
+          <button class="btn ghost block" id="expAgain">Export another</button>
+        </div>
+      </div>
+    </details>
+
   </aside>
 
   <!-- ============ RIGHT: PREVIEW ============ -->
   <section class="stage">
     <div class="canvas-wrap"><canvas id="preview" width="1920" height="1080"></canvas></div>
     <div class="transport">
-      <button id="btnPlay" class="btn play" title="Space">▶</button>
-      <button id="btnStop" class="btn" title="Back to start">⏮</button>
+      <button id="btnPlay" class="btn play" title="Space"><i class="fa-solid fa-play"></i></button>
+      <button id="btnStop" class="btn" title="Back to start"><i class="fa-solid fa-backward-step"></i></button>
       <span id="timeLabel" class="time">0.0 / 0.0</span>
       <input type="range" id="scrub" min="0" max="1000" value="0" step="1">
     </div>
@@ -177,52 +210,13 @@
   </section>
 </main>
 
-<!-- ============ EXPORT MODAL ============ -->
-<div id="exportModal" class="modal" hidden>
-  <div class="modal-card">
-    <h2>Export video</h2>
-    <div id="exportForm">
-      <label class="row"><span>Export as</span>
-        <select id="expMode">
-          <option value="full">One full video</option>
-          <option value="sections">Individual sections</option>
-        </select></label>
-      <label class="row"><span>Resolution</span>
-        <select id="expRes">
-          <option value="1920">1080p (1920 × 1080)</option>
-          <option value="3840">4K (3840 × 2160)</option>
-        </select></label>
-      <label class="row"><span>Frame rate</span>
-        <select id="expFps"><option>24</option><option>25</option><option>30</option></select></label>
-      <label class="row"><span>File name</span><input id="expName" type="text" value="wedding-opener"></label>
-      <p class="hint" id="expHint">Rendered frame-by-frame with sound (logo-intro audio, clicks, music) into an MP4. “Individual sections” saves each scene as its own file. Use Chrome/Edge for export.</p>
-      <div class="modal-actions">
-        <button class="btn ghost" id="expCancel">Cancel</button>
-        <button class="btn primary" id="expStart">Start export</button>
-      </div>
-    </div>
-    <div id="exportProgress" hidden>
-      <div class="progress"><div id="expBar"></div></div>
-      <p id="expStatus">Preparing…</p>
-      <div class="modal-actions"><button class="btn ghost" id="expAbort">Cancel export</button></div>
-    </div>
-    <div id="exportDone" hidden>
-      <p id="expDoneMsg">Done!</p>
-      <div class="modal-actions">
-        <button class="btn ghost" id="expClose">Close</button>
-        <a class="btn primary" id="expDownload" download>Save MP4 again</a>
-      </div>
-    </div>
-  </div>
-</div>
-
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/renderer.js"></script>
-<script src="js/export.js"></script>
-<script src="js/app.js"></script>
+<script src="js/state.js?v=4"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/renderer.js?v=4"></script>
+<script src="js/export.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

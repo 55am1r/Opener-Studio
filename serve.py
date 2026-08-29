@@ -39,6 +39,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
 
+    def end_headers(self):
+        # dev server: never cache, so edits always show on reload
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        super().end_headers()
+
     def log_message(self, fmt, *args):
         pass  # keep the console quiet
 
