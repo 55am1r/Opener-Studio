@@ -40,6 +40,7 @@ const Player = {
     $("#scrub").max = Math.round(this.tl.total * 1000);
     this.updateUI();
     renderChips();
+    updateTrimBar();
   },
   // switch preview tab (full opener <-> current section), keeping the same moment
   setMode(mode) {
@@ -170,6 +171,53 @@ function renderChips() {
     wrap.appendChild(el);
   });
   Player.updateUI();
+}
+
+/* ---------------- trim (export a range of the full opener) ---------------- */
+function trimTotal() { return (Player.fullTl && Player.fullTl.total) || 0; }
+function updateTrimBar() {
+  const bar = $("#trimBar");
+  if (!bar) return;
+  bar.hidden = Player.mode !== "full"; // only under the Full opener tab
+  const en = !!(state.trim && state.trim.enabled);
+  const total = trimTotal();
+  if (!state.trim) state.trim = { enabled: false, from: 0, to: total };
+  if (state.trim.to <= 0 || state.trim.to > total) state.trim.to = total;
+  state.trim.from = clamp(state.trim.from, 0, Math.max(0, state.trim.to - 0.5));
+  const chk = $("#trimEnable"), fromInp = $("#trimFrom"), toInp = $("#trimTo");
+  chk.checked = en;
+  bar.classList.toggle("off", !en);
+  fromInp.max = total; toInp.max = total;
+  fromInp.value = state.trim.from.toFixed(1);
+  toInp.value = state.trim.to.toFixed(1);
+  fromInp.disabled = toInp.disabled = !en;
+  $("#trimHint").textContent = en
+    ? `Exports ${(state.trim.to - state.trim.from).toFixed(1)}s of ${total.toFixed(1)}s`
+    : "Only the trimmed range exports.";
+}
+function wireTrim() {
+  $("#trimEnable").addEventListener("change", (e) => {
+    state.trim.enabled = e.target.checked;
+    if (state.trim.enabled && state.trim.to <= state.trim.from) { state.trim.from = 0; state.trim.to = trimTotal(); }
+    saveState(); updateTrimBar();
+  });
+  const set = (which, v) => {
+    const total = trimTotal();
+    if (which === "from") v = clamp(v, 0, state.trim.to - 0.5);
+    else v = clamp(v, state.trim.from + 0.5, total);
+    state.trim[which] = parseFloat(v.toFixed(1));
+    saveState(); updateTrimBar();
+  };
+  $$("#trimBar .stepper").forEach((st) => {
+    const which = st.dataset.trim;
+    const inp = st.querySelector("input");
+    st.querySelector(".step-dn").onclick = () => set(which, state.trim[which] - 0.5);
+    st.querySelector(".step-up").onclick = () => set(which, state.trim[which] + 0.5);
+    inp.addEventListener("change", () => {
+      const v = parseFloat(inp.value);
+      set(which, isNaN(v) ? state.trim[which] : v);
+    });
+  });
 }
 
 /* ---------------- generic input bindings ---------------- */
@@ -534,12 +582,23 @@ const ExportUI = {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 15000);
   },
+  bitrateFor(h) {
+    const is4k = h > 1080;
+    const table = {
+      std:   is4k ? 40_000_000  : 14_000_000,
+      high:  is4k ? 80_000_000  : 28_000_000,
+      vhigh: is4k ? 120_000_000 : 45_000_000,
+      max:   is4k ? 180_000_000 : 70_000_000,
+    };
+    return table[$("#expQuality").value] || table.high;
+  },
   async start() {
     const w = parseInt($("#expRes").value, 10);
     const h = w === 3840 ? 2160 : 1080;
     const fps = parseInt($("#expFps").value, 10);
     const base = ($("#expName").value.trim() || "wedding-opener");
     const mode = $("#expMode").value;
+    const bitrate = this.bitrateFor(h);
     $("#exportForm").hidden = true;
     $("#exportProgress").hidden = false;
     Player.pause();
@@ -552,7 +611,7 @@ const ExportUI = {
         for (let i = 0; i < n; i++) {
           const sc = scenes[i];
           const blob = await Exporter.exportVideo({
-            width: w, height: h, fps, timeline: Exporter.sceneTimeline(sc),
+            width: w, height: h, fps, bitrate, timeline: Exporter.sceneTimeline(sc),
             onProgress: (p, msg) => {
               $("#expBar").style.width = Math.round(((i + p) / n) * 100) + "%";
               $("#expStatus").textContent = `Section ${i + 1}/${n} · ${sc.name} — ${msg}`;
@@ -568,8 +627,12 @@ const ExportUI = {
         $("#expDownload").style.display = "none";
         $("#expDoneMsg").textContent = `Done — ${saved.length} section files saved to your Downloads.`;
       } else {
+        // full opener — honour the trim range if enabled
+        const trim = (state.trim && state.trim.enabled) ? state.trim : null;
         const blob = await Exporter.exportVideo({
-          width: w, height: h, fps,
+          width: w, height: h, fps, bitrate,
+          startSec: trim ? trim.from : 0,
+          endSec: trim ? trim.to : null,
           onProgress: (p, msg) => {
             $("#expBar").style.width = Math.round(p * 100) + "%";
             $("#expStatus").textContent = msg;
@@ -609,6 +672,7 @@ const ExportUI = {
   refreshAllFileUI();
   wireFileButtons();
   wireSteppers();
+  wireTrim();
   Player.renderFrame();
 
   $('[data-bind="nextep.size"]').addEventListener("change", updateNextSizeUI);

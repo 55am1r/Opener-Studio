@@ -51,21 +51,27 @@ const Exporter = {
   },
 
   pickVideoCodec(w, h) {
-    // High profile; level by resolution
-    return h > 1080 ? "avc1.640033" : "avc1.640028";
+    // High profile, Level 5.1 — permits high bitrate at 1080p and 4K alike
+    return "avc1.640033";
   },
 
-  async exportVideo({ width = 1920, height = 1080, fps = 24, onProgress = () => {}, maxSeconds = null, timeline = null } = {}) {
+  async exportVideo({ width = 1920, height = 1080, fps = 24, onProgress = () => {}, maxSeconds = null, timeline = null, bitrate = null, startSec = 0, endSec = null } = {}) {
     this.cancelled = false;
     if (!("VideoEncoder" in window)) throw new Error("This browser has no WebCodecs — use Chrome or Edge to export.");
 
     const tl = timeline || computeTimeline();
-    const total = maxSeconds ? Math.min(tl.total, maxSeconds) : tl.total;
+    // export window [s,e] — full opener by default, or a trimmed range
+    const fullTotal = tl.total;
+    const s = Math.max(0, Math.min(startSec || 0, fullTotal));
+    let e = endSec == null ? fullTotal : Math.min(endSec, fullTotal);
+    if (e <= s) e = fullTotal;
+    if (maxSeconds) e = Math.min(e, s + maxSeconds);
+    const total = Math.max(1 / fps, e - s);
     const frames = Math.max(1, Math.round(total * fps));
 
     onProgress(0, "Mixing audio…");
     let audioBuf = null;
-    try { audioBuf = await AudioEngine.renderMixdown(total, tl); } catch (e) { console.warn("audio mixdown failed", e); }
+    try { audioBuf = await AudioEngine.renderMixdown(fullTotal, tl); } catch (e2) { console.warn("audio mixdown failed", e2); }
 
     // decide audio support
     let useAudio = false;
@@ -75,10 +81,11 @@ const Exporter = {
     }
 
     // video codec check with fallbacks
+    const bps = bitrate || (height > 1080 ? 80_000_000 : 24_000_000);
     let vCfg = {
       codec: this.pickVideoCodec(width, height),
       width, height, framerate: fps,
-      bitrate: height > 1080 ? 40_000_000 : 14_000_000,
+      bitrate: bps, bitrateMode: "variable",
     };
     let sup = await VideoEncoder.isConfigSupported(vCfg).catch(() => ({ supported: false }));
     if (!sup.supported) {
@@ -116,15 +123,17 @@ const Exporter = {
       const ch0 = audioBuf.getChannelData(0);
       const ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : ch0;
       const CH = 4800 * 2; // 0.2s chunks
-      for (let off = 0; off < audioBuf.length; off += CH) {
-        const n = Math.min(CH, audioBuf.length - off);
+      const startSample = Math.floor(s * 48000);
+      const endSample = Math.min(audioBuf.length, Math.floor(e * 48000));
+      for (let off = startSample; off < endSample; off += CH) {
+        const n = Math.min(CH, endSample - off);
         const data = new Float32Array(n * 2);
         data.set(ch0.subarray(off, off + n), 0);
         data.set(ch1.subarray(off, off + n), n);
         const ad = new AudioData({
           format: "f32-planar", sampleRate: 48000,
           numberOfFrames: n, numberOfChannels: 2,
-          timestamp: Math.round((off / 48000) * 1e6), data,
+          timestamp: Math.round(((off - startSample) / 48000) * 1e6), data,
         });
         aenc.encode(ad);
         ad.close();
@@ -147,7 +156,7 @@ const Exporter = {
       for (let f = 0; f < frames; f++) {
         if (this.cancelled) throw new Error("cancelled");
         if (encErr) throw encErr;
-        const t = f / fps;
+        const t = s + f / fps; // absolute time within the (possibly trimmed) window
         for (const { scene, video } of vidScenes) {
           if (t >= scene.start && t <= scene.start + scene.dur) await this.seekVideo(video, t - scene.start);
         }

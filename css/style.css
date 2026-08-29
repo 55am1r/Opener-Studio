@@ -129,17 +129,17 @@ input[type="color"] { width: 44px; height: 28px; border: 1px solid var(--line); 
 /* premium toggle switch (section enable) */
 .sec-check {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
-  flex: 0 0 auto; width: 40px; height: 22px; border-radius: 999px;
+  flex: 0 0 auto; width: 32px; height: 18px; border-radius: 999px;
   background: #3a3a44; border: none; position: relative; cursor: pointer; margin: 0;
   transition: background .2s;
 }
 .sec-check::after {
   content: ""; position: absolute; top: 2px; left: 2px;
-  width: 18px; height: 18px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 3px rgba(0,0,0,.5); transition: transform .2s;
+  width: 14px; height: 14px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.5); transition: transform .2s;
 }
 .sec-check:checked { background: var(--red); }
-.sec-check:checked::after { transform: translateX(18px); }
+.sec-check:checked::after { transform: translateX(14px); }
 
 /* themed checkboxes (non-switch) & radios */
 input[type="checkbox"]:not(.sec-check), input[type="radio"] {
@@ -248,6 +248,22 @@ input[type="radio"]:checked::after {
 .transport { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 1280px; }
 .transport .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12.5px; min-width: 86px; text-align: center; }
 #scrub { flex: 1; }
+/* trim bar (under the Full opener tab) */
+.trimbar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  width: 100%; max-width: 1280px;
+  background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+  padding: 8px 12px;
+}
+.trimbar[hidden] { display: none; }
+.trimchk { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); font-weight: 600; font-size: 12.5px; }
+.trimchk input[type="checkbox"] { width: 16px; height: 16px; }
+.trimbar .trimlbl { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.trimbar .stepper input[type="number"] { width: 58px; }
+.trimbar .step { width: 26px; height: 28px; }
+.trimbar .hint { margin: 0 0 0 auto; }
+.trimbar.off .trimlbl, .trimbar.off .stepper { opacity: .45; }
+
 .chips { display: flex; gap: 6px; width: 100%; max-width: 1280px; flex-wrap: wrap; }
 .chip {
   font-size: 11.5px; color: var(--muted);

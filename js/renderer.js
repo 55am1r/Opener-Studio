@@ -35,6 +35,19 @@ const Rdr = {
     // fx/fy in [0,1] pan the (over-sized) image within the region: 0 = show left/top edge, 1 = right/bottom
     ctx.drawImage(src, x + (w - dw) * fx, y + (h - dh) * fy, dw, dh);
   },
+  // fit the WHOLE image inside the region (letterboxed), zoom>1 crops in; fx/fy pan
+  contain(ctx, src, sw, sh, x, y, w, h, zoom = 1, fx = 0.5, fy = 0.5) {
+    if (!sw || !sh) return;
+    const sc = Math.min(w / sw, h / sh) * zoom;
+    const dw = sw * sc, dh = sh * sc;
+    ctx.drawImage(src, x + (w - dw) * fx, y + (h - dh) * fy, dw, dh);
+  },
+  // preview uses a downscaled copy for speed; export uses the full-resolution image
+  imgFor(slot, fallback) {
+    const full = slot && Assets.images[slot];
+    if (!full) return fallback;
+    return this.exportMode ? full : (Assets.previews[slot] || full);
+  },
   star(ctx, cx, cy, r) {
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -81,16 +94,14 @@ const Rdr = {
   },
   cardImage(i) {
     const card = state.choose.cards[i];
-    const img = card && Assets.images[card.img];
-    return img || this.placeholder("card", i);
+    return this.imgFor(card && card.img, this.placeholder("card", i));
   },
   epImage(i) {
     const ep = state.episodes.eps[i];
-    const img = ep && Assets.images[ep.img];
-    return img || this.placeholder("ep", i);
+    return this.imgFor(ep && ep.img, this.placeholder("ep", i));
   },
   bgImage() {
-    return Assets.images["titlebg"] || this.placeholder("bg");
+    return this.imgFor("titlebg", this.placeholder("bg"));
   },
   measureCtx() {
     if (!this._measure) this._measure = document.createElement("canvas").getContext("2d");
@@ -164,13 +175,24 @@ const Rdr = {
       ctx.moveTo(-9, 8); ctx.lineTo(9, 8); ctx.moveTo(0, -1); ctx.lineTo(0, 17);
       ctx.stroke(); ctx.shadowColor = "transparent";
     } else if (style === "hand") {
-      // simple pointing-hand silhouette
-      const h = [[6, 0], [6, 11], [4.4, 9.6], [3.2, 11], [5, 15], [1, 15], [-1, 12],
-                 [-1, 7], [0.6, 7.4], [0.6, 2], [1.8, 2], [1.8, 6.2], [2.6, 6.2],
-                 [2.6, 1], [3.8, 1], [3.8, 6.2], [4.6, 6.2], [4.6, 1.4]];
+      // white pointing hand — index finger raised, fist below, thumb on the left; tip at (0,0)
       ctx.beginPath();
-      h.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
-      ctx.closePath(); ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke();
+      ctx.moveTo(-1.6, 9);
+      ctx.lineTo(-1.6, 3);
+      ctx.arc(0, 3, 1.6, Math.PI, 0);                 // rounded fingertip (tip ≈ y 1.4)
+      ctx.lineTo(1.6, 9);
+      ctx.quadraticCurveTo(6, 9, 6.5, 13);            // right side of the fist
+      ctx.lineTo(6.5, 20);
+      ctx.quadraticCurveTo(6.5, 23.5, 3, 23.5);       // bottom-right
+      ctx.lineTo(-2.5, 23.5);
+      ctx.quadraticCurveTo(-5.5, 23.5, -5.5, 20);     // bottom-left
+      ctx.lineTo(-5.5, 13.5);
+      ctx.quadraticCurveTo(-7.6, 13, -7.9, 11.3);     // thumb bump
+      ctx.quadraticCurveTo(-8.1, 10, -6.8, 10);
+      ctx.quadraticCurveTo(-5.6, 10, -5.2, 11);
+      ctx.quadraticCurveTo(-4.4, 9.3, -1.6, 9);       // back up to the finger base
+      ctx.closePath();
+      ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke();
     } else { // arrow (default)
       const pts = [[0, 0], [0, 19], [4.6, 14.6], [8.0, 21.6], [11.0, 20.2], [7.6, 13.3], [13.4, 13.3]];
       ctx.beginPath();
@@ -394,15 +416,19 @@ const Rdr = {
     const st = state.title;
     const accent = state.brand.accent;
 
-    // background: an uploaded video takes priority over the photo, else the photo (or placeholder)
+    // background: the WHOLE image/video shown at a fixed size (contained), with a soft
+    // blurred fill behind so any letterbox area is filled instead of hard black bars
+    const drawBgFill = (src, sw, sh) => {
+      if (!sw || !sh) return;
+      ctx.save();
+      ctx.filter = "blur(22px) brightness(0.5)";
+      this.cover(ctx, src, sw, sh, -60, -60, this.W + 120, this.H + 120);
+      ctx.restore();
+      this.contain(ctx, src, sw, sh, 0, 0, this.W, this.H);
+    };
     const vid = Assets.videos.titlevid;
-    if (vid && vid.readyState >= 2) {
-      this.cover(ctx, vid, vid.videoWidth, vid.videoHeight, 0, 0, this.W, this.H);
-    } else {
-      const bg = this.bgImage();
-      const zoom = 1.06 + 0.05 * (lt / Math.max(dur, 0.1));
-      this.cover(ctx, bg, bg.naturalWidth || bg.width, bg.naturalHeight || bg.height, 0, 0, this.W, this.H, zoom);
-    }
+    if (vid && vid.readyState >= 2) drawBgFill(vid, vid.videoWidth, vid.videoHeight);
+    else { const bg = this.bgImage(); drawBgFill(bg, bg.naturalWidth || bg.width, bg.naturalHeight || bg.height); }
     // scrims
     let g = ctx.createLinearGradient(0, 0, 1250, 0);
     g.addColorStop(0, "rgba(0,0,0,0.88)"); g.addColorStop(0.55, "rgba(0,0,0,0.42)"); g.addColorStop(1, "rgba(0,0,0,0.05)");
@@ -840,14 +866,15 @@ const Rdr = {
 
   /* ---------------- NEXT-EPISODE card scene ---------------- */
   nextEpImage() {
-    return Assets.images["nextepimg"] || this.placeholder("ep", 4);
+    return this.imgFor("nextepimg", this.placeholder("ep", 4));
   },
   drawNextImg(ctx, x, y, w, h, r) {
     const st = state.nextep;
     const img = this.nextEpImage();
     ctx.save();
     this.rr(ctx, x, y, w, h, r); ctx.clip();
-    this.cover(ctx, img, img.naturalWidth || img.width, img.naturalHeight || img.height,
+    // fit the whole image inside the card region at a fixed size (zoom/pan to reframe)
+    this.contain(ctx, img, img.naturalWidth || img.width, img.naturalHeight || img.height,
       x, y, w, h, st.img.zoom, st.img.fx, st.img.fy);
     ctx.restore();
   },
@@ -1039,6 +1066,7 @@ const Rdr = {
 
   /* ---------------- master render ---------------- */
   render(ctx, t, opts = {}) {
+    this.exportMode = !!opts.forExport; // full-res images for export, downscaled for preview
     const scale = ctx.canvas.width / this.W;
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = "#000";

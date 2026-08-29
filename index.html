@@ -6,8 +6,8 @@
 <title>Wedding Opener Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="vendor/fa/css/all.min.css">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 
@@ -170,6 +170,13 @@
             </select></label>
           <label class="row"><span>Frame rate</span>
             <select id="expFps"><option>24</option><option>25</option><option>30</option></select></label>
+          <label class="row"><span>Quality</span>
+            <select id="expQuality">
+              <option value="std">Standard</option>
+              <option value="high" selected>High</option>
+              <option value="vhigh">Very high</option>
+              <option value="max">Maximum</option>
+            </select></label>
           <label class="row"><span>File name</span><input id="expName" type="text" value="wedding-opener"></label>
           <button class="btn primary block" id="expStart"><i class="fa-solid fa-download"></i> Export MP4</button>
           <p class="hint" id="expHint">Rendered frame-by-frame with sound (logo-intro audio, clicks, music) into an MP4. “Individual sections” saves each scene as its own file. Use Chrome/Edge for export.</p>
@@ -202,6 +209,14 @@
       <span id="timeLabel" class="time">0.0 / 0.0</span>
       <input type="range" id="scrub" min="0" max="1000" value="0" step="1">
     </div>
+    <div id="trimBar" class="trimbar">
+      <label class="trimchk"><input type="checkbox" id="trimEnable"><span><i class="fa-solid fa-scissors"></i> Trim</span></label>
+      <span class="trimlbl">From</span>
+      <div class="stepper" data-trim="from"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" id="trimFrom" min="0" step="0.5" disabled><button type="button" class="step step-up" tabindex="-1">＋</button></div>
+      <span class="trimlbl">To</span>
+      <div class="stepper" data-trim="to"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" id="trimTo" min="0" step="0.5" disabled><button type="button" class="step step-up" tabindex="-1">＋</button></div>
+      <span class="hint" id="trimHint">Only the trimmed range exports.</span>
+    </div>
     <div id="sceneChips" class="chips"></div>
   </section>
 </main>
@@ -209,10 +224,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/renderer.js?v=8"></script>
-<script src="js/export.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/state.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/renderer.js?v=10"></script>
+<script src="js/export.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>

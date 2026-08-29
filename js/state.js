@@ -63,6 +63,7 @@ const DEFAULT_STATE = () => ({
     img: { zoom: 1, fx: 0.5, fy: 0.5 }, // reframe: which section of the image shows
   },
   music: { volume: 0.8, from: "choose", fadeOut: true },
+  trim: { enabled: false, from: 0, to: 0 }, // export only [from,to] of the full opener when enabled
 });
 
 function newAssetId() {
@@ -118,9 +119,24 @@ function setPath(obj, path, val) {
 const Assets = {
   db: null,
   items: {},           // slot -> { blob, name, url }
-  images: {},          // slot -> HTMLImageElement (decoded)
+  images: {},          // slot -> HTMLImageElement (full-res, used for export)
+  previews: {},        // slot -> downscaled canvas (used for the fast preview)
   videos: {},          // slot -> HTMLVideoElement (introvid, titlevid)
   videoMeta: {},       // slot -> { duration, w, h }
+
+  // downscale a big upload so the preview stays fast; still crisp at preview resolution
+  makePreview(img, maxEdge = 1600) {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const s = Math.min(1, maxEdge / Math.max(w, h));
+    if (s >= 1) return img; // already small enough
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * s));
+    c.height = Math.max(1, Math.round(h * s));
+    const x = c.getContext("2d");
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+    x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  },
 
   async openDB() {
     return new Promise((res) => {
@@ -164,6 +180,7 @@ const Assets = {
     if (it && it.url) URL.revokeObjectURL(it.url);
     delete this.items[slot];
     delete this.images[slot];
+    delete this.previews[slot];
     if (VIDEO_SLOTS.has(slot)) { delete this.videos[slot]; delete this.videoMeta[slot]; }
     AudioEngine.dropBuffer(slot);
   },
@@ -191,7 +208,7 @@ const Assets = {
       const img = new Image();
       img.src = url;
       await new Promise((res) => { img.onload = res; img.onerror = res; setTimeout(res, 4000); });
-      if (img.naturalWidth) this.images[slot] = img;
+      if (img.naturalWidth) { this.images[slot] = img; this.previews[slot] = this.makePreview(img); }
     }
   },
 
