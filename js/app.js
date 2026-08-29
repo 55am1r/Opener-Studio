@@ -22,7 +22,8 @@ const Player = {
     const wrap = this.canvas.parentElement;
     const cssW = (wrap && wrap.clientWidth) || 960;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(640, Math.min(1600, Math.round(cssW * dpr)));
+    const cap = document.fullscreenElement ? 2560 : 1600; // sharper when fullscreen
+    const w = Math.max(640, Math.min(cap, Math.round(cssW * dpr)));
     const h = Math.round((w * 9) / 16);
     if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; }
   },
@@ -738,6 +739,19 @@ const ExportUI = {
     clearTimeout(_rz);
     _rz = setTimeout(() => { Player.sizeCanvas(); Player.renderFrame(); }, 150);
   });
+
+  // fullscreen the preview (works for whichever tab is active)
+  $("#btnFull").onclick = () => {
+    const wrap = Player.canvas.parentElement;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => {});
+  };
+  document.addEventListener("fullscreenchange", () => {
+    const icon = $("#btnFull i");
+    if (icon) icon.className = document.fullscreenElement ? "fa-solid fa-compress" : "fa-solid fa-expand";
+    Player.sizeCanvas();
+    Player.renderFrame();
+  });
   ExportUI.setDefaultName();
   $("#expStart").onclick = () => ExportUI.start();
   $("#expAgain").onclick = () => ExportUI.resetForm();
@@ -749,7 +763,8 @@ const ExportUI = {
     if (e.code === "Space") {
       if (textEntry) return;            // let space type into text fields
       e.preventDefault();
-      if (el && el.tagName === "BUTTON") el.blur(); // don't also trigger a focused button
+      // blur whatever is focused so space doesn't also toggle/activate it (or leave a focus ring)
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       Player.toggle();                  // play/pause the active preview
       return;
     }
