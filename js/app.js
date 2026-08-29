@@ -12,9 +12,19 @@ const Player = {
 
   init() {
     this.canvas = $("#preview");
-    this.ctx = this.canvas.getContext("2d", { alpha: false });
+    this.ctx = this.canvas.getContext("2d", { alpha: false, desynchronized: true });
+    this.sizeCanvas();
     this.refreshTimeline();
     if (!this.activeScene && this.fullTl.scenes[0]) this.activeScene = this.fullTl.scenes[0].name;
+  },
+  // render the preview at its displayed size (not a fixed 1920×1080) — big per-frame win
+  sizeCanvas() {
+    const wrap = this.canvas.parentElement;
+    const cssW = (wrap && wrap.clientWidth) || 960;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(640, Math.min(1600, Math.round(cssW * dpr)));
+    const h = Math.round((w * 9) / 16);
+    if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = h; }
   },
   refreshTimeline() {
     this.fullTl = computeTimeline();
@@ -102,7 +112,7 @@ const Player = {
     this.lastNow = performance.now();
     const loop = (now) => {
       if (!this.playing) return;
-      this.t += (now - this.lastNow) / 1000;
+      this.t += Math.min(0.1, (now - this.lastNow) / 1000); // clamp dt so a stall doesn't jump the playhead
       this.lastNow = now;
       if (this.t >= this.tl.total) {
         this.t = this.tl.total;
@@ -637,11 +647,22 @@ const ExportUI = {
     Player.refreshTimeline(); Player.seek(0);
   };
   $("#btnPng").onclick = () => {
+    // render this frame at full 1920×1080 regardless of the preview's display resolution
+    const c = document.createElement("canvas");
+    c.width = 1920; c.height = 1080;
+    Rdr.render(c.getContext("2d", { alpha: false }), Player.t, { timeline: Player.tl });
     const a = document.createElement("a");
-    a.href = Player.canvas.toDataURL("image/png");
+    a.href = c.toDataURL("image/png");
     a.download = "opener-frame.png";
     a.click();
   };
+
+  // keep the preview crisp when the window/pane resizes
+  let _rz;
+  window.addEventListener("resize", () => {
+    clearTimeout(_rz);
+    _rz = setTimeout(() => { Player.sizeCanvas(); Player.renderFrame(); }, 150);
+  });
   ExportUI.setDefaultName();
   $("#expStart").onclick = () => ExportUI.start();
   $("#expAgain").onclick = () => ExportUI.resetForm();
