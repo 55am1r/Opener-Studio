@@ -217,6 +217,7 @@ function wireTrim() {
   $$("#trimBar .stepper").forEach((st) => {
     const which = st.dataset.trim;
     const inp = st.querySelector("input");
+    makeScrubbable(inp);
     st.querySelector(".step-dn").onclick = () => set(which, state.trim[which] - 0.5);
     st.querySelector(".step-up").onclick = () => set(which, state.trim[which] + 0.5);
     inp.addEventListener("change", () => {
@@ -250,6 +251,49 @@ function applyBindings() {
 }
 function updateValueLabels() { /* values now shown inside the number steppers */ }
 
+/* DaVinci-style scrubbing: click-drag left/right on a value field to change it live.
+   Works on every stepper — it just sets the field and fires input+change, which the
+   field's own listeners already turn into a state update. Double-click still lets you type. */
+function makeScrubbable(inp) {
+  if (!inp || inp._scrub) return;
+  inp._scrub = true;
+  inp.classList.add("scrub");
+  const step = parseFloat(inp.step) || 1;
+  const min = parseFloat(inp.min), max = parseFloat(inp.max);
+  const dec = (String(step).split(".")[1] || "").length;
+  let dragging = false, moved = false, startX = 0, startVal = 0;
+  inp.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || inp.disabled) return;
+    dragging = true; moved = false; startX = e.clientX; startVal = parseFloat(inp.value) || 0;
+    try { inp.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  inp.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) < 3) return;      // small threshold: click vs drag
+    moved = true;
+    const pxPerStep = e.shiftKey ? 18 : 6;       // hold Shift for fine control
+    let v = startVal + Math.round(dx / pxPerStep) * step;
+    if (!isNaN(min)) v = Math.max(min, v);
+    if (!isNaN(max)) v = Math.min(max, v);
+    v = parseFloat(v.toFixed(dec));
+    if (String(v) !== inp.value) {
+      inp.value = v;
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    e.preventDefault();
+  });
+  const end = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    try { inp.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (moved) inp.blur();                        // it was a drag, not a click-to-type
+  };
+  inp.addEventListener("pointerup", end);
+  inp.addEventListener("pointercancel", end);
+}
+
 /* +/- steppers (replace range sliders); the number input carries the data-bind.
    Per-image adjustment steppers ([data-adj]) are wired separately by wireAdjControl. */
 function wireSteppers() {
@@ -265,6 +309,7 @@ function wireSteppers() {
       return parseFloat(v.toFixed(dec));
     };
     const commit = (v) => { inp.value = clampVal(v); inp.dispatchEvent(new Event("input", { bubbles: true })); };
+    makeScrubbable(inp);
     st.querySelector(".step-dn").onclick = () => commit((parseFloat(inp.value) || 0) - step);
     st.querySelector(".step-up").onclick = () => commit((parseFloat(inp.value) || 0) + step);
     inp.addEventListener("change", () => {
@@ -304,6 +349,7 @@ function wireAdjControl(div, obj) {
       obj.adj[field] = v; inp.value = v;
       onStateChanged();
     };
+    makeScrubbable(inp);
     st.querySelector(".step-dn").onclick = () => commit((parseFloat(inp.value) || 0) - step);
     st.querySelector(".step-up").onclick = () => commit((parseFloat(inp.value) || 0) + step);
     inp.addEventListener("change", () => { const v = parseFloat(inp.value); commit(isNaN(v) ? min : v); });
