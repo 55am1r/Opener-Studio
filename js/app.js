@@ -261,37 +261,46 @@ function makeScrubbable(inp) {
   const step = parseFloat(inp.step) || 1;
   const min = parseFloat(inp.min), max = parseFloat(inp.max);
   const dec = (String(step).split(".")[1] || "").length;
-  let dragging = false, moved = false, startX = 0, startVal = 0;
+
   inp.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || inp.disabled) return;
-    dragging = true; moved = false; startX = e.clientX; startVal = parseFloat(inp.value) || 0;
-    try { inp.setPointerCapture(e.pointerId); } catch (_) {}
+    const startX = e.clientX;
+    const startVal = parseFloat(inp.value) || 0;
+    let moved = false;
+
+    // listeners live ONLY for this drag; removed on pointerup so nothing lingers
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      if (!moved) {
+        if (Math.abs(dx) < 3) return;            // small threshold: distinguish click from drag
+        moved = true;
+        inp.blur();                              // leave text-edit — we're scrubbing, not typing
+        document.body.classList.add("scrubbing");
+      }
+      const pxPerStep = ev.shiftKey ? 18 : 6;    // hold Shift for fine control
+      let v = startVal + Math.round(dx / pxPerStep) * step;
+      if (!isNaN(min)) v = Math.max(min, v);
+      if (!isNaN(max)) v = Math.min(max, v);
+      v = parseFloat(v.toFixed(dec));
+      if (String(v) !== inp.value) {
+        inp.value = v;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      ev.preventDefault();
+    };
+    const onUp = () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("blur", onUp);
+      document.body.classList.remove("scrubbing");
+    };
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);       // safety: window loses focus mid-drag
   });
-  inp.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    if (!moved && Math.abs(dx) < 3) return;      // small threshold: click vs drag
-    moved = true;
-    const pxPerStep = e.shiftKey ? 18 : 6;       // hold Shift for fine control
-    let v = startVal + Math.round(dx / pxPerStep) * step;
-    if (!isNaN(min)) v = Math.max(min, v);
-    if (!isNaN(max)) v = Math.min(max, v);
-    v = parseFloat(v.toFixed(dec));
-    if (String(v) !== inp.value) {
-      inp.value = v;
-      inp.dispatchEvent(new Event("input", { bubbles: true }));
-      inp.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    e.preventDefault();
-  });
-  const end = (e) => {
-    if (!dragging) return;
-    dragging = false;
-    try { inp.releasePointerCapture(e.pointerId); } catch (_) {}
-    if (moved) inp.blur();                        // it was a drag, not a click-to-type
-  };
-  inp.addEventListener("pointerup", end);
-  inp.addEventListener("pointercancel", end);
 }
 
 /* +/- steppers (replace range sliders); the number input carries the data-bind.
