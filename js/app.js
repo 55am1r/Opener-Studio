@@ -139,16 +139,29 @@ function applyBindings() {
   });
   updateValueLabels();
 }
-function updateValueLabels() {
-  const set = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
-  set("#val-chooseDur", state.choose.duration.toFixed(1) + "s");
-  set("#val-titleDur", state.title.duration.toFixed(1) + "s");
-  set("#val-epsDur", state.episodes.duration.toFixed(1) + "s");
-  set("#val-playerDur", state.player.duration.toFixed(1) + "s");
-  set("#val-chromeHold", state.player.chromeHold.toFixed(1) + "s");
-  set("#val-nextTimer", state.nextep.timer + "s");
-  set("#val-nextDur", state.nextep.duration.toFixed(1) + "s");
-  set("#val-musicVol", Math.round(state.music.volume * 100) + "%");
+function updateValueLabels() { /* values now shown inside the number steppers */ }
+
+/* +/- steppers (replace range sliders); the number input carries the data-bind */
+function wireSteppers() {
+  $$(".stepper").forEach((st) => {
+    if (st._wired) return;
+    st._wired = true;
+    const inp = st.querySelector("input");
+    const min = parseFloat(inp.min), max = parseFloat(inp.max), step = parseFloat(inp.step) || 1;
+    const dec = (String(step).split(".")[1] || "").length;
+    const clampVal = (v) => {
+      if (!isNaN(min)) v = Math.max(min, v);
+      if (!isNaN(max)) v = Math.min(max, v);
+      return parseFloat(v.toFixed(dec));
+    };
+    const commit = (v) => { inp.value = clampVal(v); inp.dispatchEvent(new Event("input", { bubbles: true })); };
+    st.querySelector(".step-dn").onclick = () => commit((parseFloat(inp.value) || 0) - step);
+    st.querySelector(".step-up").onclick = () => commit((parseFloat(inp.value) || 0) + step);
+    inp.addEventListener("change", () => {
+      const v = parseFloat(inp.value);
+      commit(isNaN(v) ? (isNaN(min) ? 0 : min) : v);
+    });
+  });
 }
 function onStateChanged() {
   saveState();
@@ -323,8 +336,20 @@ function updateThumb(slot) {
   const fn = document.getElementById("fname-" + slot);
   if (fn) fn.textContent = it ? it.name : "—";
 }
+// title now has one merged upload slot backed by either titlevid or titlebg
+function updateTitleMedia() {
+  const vid = Assets.items["titlevid"], img = Assets.items["titlebg"];
+  const it = vid || img;
+  const fn = $("#fname-titlemedia"); if (fn) fn.textContent = it ? it.name : "—";
+  const thumb = $("#thumb-titlebg");
+  if (thumb) {
+    if (img && img.url) { thumb.src = img.url; thumb.hidden = false; }
+    else thumb.hidden = true;
+  }
+}
 function refreshAllFileUI() {
-  ["introvid", "titlevid", "titlebg", "nextepimg", "music"].forEach(updateThumb);
+  ["introvid", "nextepimg"].forEach(updateThumb);
+  updateTitleMedia();
   state.choose.cards.forEach((c) => updateThumb(c.img));
   state.episodes.eps.forEach((e) => updateThumb(e.img));
 }
@@ -343,7 +368,14 @@ function wireFileButtons() {
         if (!f) return;
         btn.textContent = "…";
         const slot = btn.dataset.file;
-        await Assets.put(slot, f, f.name);
+        if (slot === "titlemedia") {
+          // one upload → route to the video or the photo slot, clearing the other
+          const isVideo = /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+          await Assets.remove(isVideo ? "titlebg" : "titlevid");
+          await Assets.put(isVideo ? "titlevid" : "titlebg", f, f.name);
+        } else {
+          await Assets.put(slot, f, f.name);
+        }
         btn.textContent = slot.startsWith("card") ? "Photo…" : "Upload…";
         // the logo intro's own length drives the intro scene length
         if (slot === "introvid" && Assets.videoMeta.introvid) {
@@ -488,6 +520,7 @@ const ExportUI = {
   updateNextSizeUI();
   refreshAllFileUI();
   wireFileButtons();
+  wireSteppers();
   Player.renderFrame();
 
   $('[data-bind="nextep.size"]').addEventListener("change", updateNextSizeUI);

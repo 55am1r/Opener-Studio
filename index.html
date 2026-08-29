@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -25,15 +25,6 @@
   <aside id="panel">
 
     <details open class="sec">
-      <summary>Branding</summary>
-      <div class="sec-body">
-        <label class="row"><span>Wordmark text</span><input data-bind="brand.wordmark" data-type="text" maxlength="14"></label>
-        <label class="row"><span>Accent color</span><input data-bind="brand.accent" data-type="color" type="color"></label>
-        <p class="hint">The wordmark appears top-left on every screen. Every text on every screen below is replaceable too.</p>
-      </div>
-    </details>
-
-    <details open class="sec">
       <summary><input type="checkbox" data-bind="intro.enabled" data-type="check" class="sec-check"> 1 · Logo intro <em>(your video)</em></summary>
       <div class="sec-body">
         <div class="filerow"><span>Logo intro video</span><button class="btn tiny" data-file="introvid" data-accept="video/*">Upload…</button><span class="fname" id="fname-introvid">—</span></div>
@@ -48,7 +39,7 @@
         <label class="row"><span>Bottom button</span><input data-bind="choose.moreText" data-type="text"></label>
         <div id="cardsEditor"></div>
         <button class="btn tiny add" id="btnAddCard"><i class="fa-solid fa-plus"></i> Add card</button>
-        <label class="row"><span>Duration <b class="val" id="val-chooseDur"></b></span><input type="range" min="3.5" max="9" step="0.1" data-bind="choose.duration" data-type="num"></label>
+        <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="choose.duration" data-type="num" min="3.5" max="9" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <p class="hint">Add up to 8 cards — the row shrinks to fit. Pick which one the cursor clicks.</p>
       </div>
     </details>
@@ -56,10 +47,9 @@
     <details open class="sec">
       <summary><input type="checkbox" data-bind="title.enabled" data-type="check" class="sec-check"> 3 · Title page</summary>
       <div class="sec-body">
-        <div class="filerow"><span>Background video</span><button class="btn tiny" data-file="titlevid" data-accept="video/*">Upload…</button><span class="fname" id="fname-titlevid">—</span></div>
-        <div class="filerow"><span>Background photo</span><button class="btn tiny" data-file="titlebg" data-accept="image/*">Upload…</button><span class="fname" id="fname-titlebg">—</span></div>
+        <div class="filerow"><span>Background image / video</span><button class="btn tiny" data-file="titlemedia" data-accept="image/*,video/*">Upload…</button><span class="fname" id="fname-titlemedia">—</span></div>
         <img class="thumb" id="thumb-titlebg" alt="" hidden>
-        <p class="hint">A background video (if uploaded) plays behind the title; otherwise the photo is used.</p>
+        <p class="hint">Upload one photo <em>or</em> video for the title background — a video plays, a photo shows as a still.</p>
         <label class="row"><span>Main title</span><input data-bind="title.title" data-type="text"></label>
         <div class="row2">
           <label class="row"><span>Badge letter</span><input data-bind="title.badgeLetter" data-type="text" maxlength="2" class="short"></label>
@@ -74,7 +64,7 @@
         <label class="row"><span>Close button</span><input data-bind="title.closeText" data-type="text" class="short"></label>
         <label class="row"><span>Top menu (comma separated)</span><input data-bind="title.nav" data-type="text"></label>
         <label class="row"><span>Bottom tabs (comma separated)</span><input data-bind="title.tabs" data-type="text"></label>
-        <label class="row"><span>Duration <b class="val" id="val-titleDur"></b></span><input type="range" min="3.5" max="8" step="0.1" data-bind="title.duration" data-type="num"></label>
+        <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="title.duration" data-type="num" min="3.5" max="8" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
       </div>
     </details>
 
@@ -87,7 +77,7 @@
         </div>
         <div id="episodesEditor"></div>
         <button class="btn tiny add" id="btnAddEp"><i class="fa-solid fa-plus"></i> Add episode</button>
-        <label class="row"><span>Duration <b class="val" id="val-epsDur"></b></span><input type="range" min="4" max="10" step="0.1" data-bind="episodes.duration" data-type="num"></label>
+        <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="episodes.duration" data-type="num" min="4" max="10" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <p class="hint">Event-wise episodes (Bride Making, Groom Making, Haldi, Sangeeth…) — add up to 10, remove any, and pick which one the cursor clicks. The list auto-scrolls to it. The player’s episode label follows the picked episode.</p>
       </div>
     </details>
@@ -97,8 +87,8 @@
       <div class="sec-body">
         <p class="hint">The film area is a solid green screen — composite your actual footage into it later. The Netflix-style controls animate on top.</p>
         <label class="row"><span>Episode label</span><input data-bind="player.episode" data-type="text"></label>
-        <label class="row"><span>Scene length <b class="val" id="val-playerDur"></b></span><input type="range" min="3" max="60" step="0.5" data-bind="player.duration" data-type="num"></label>
-        <label class="row"><span>Controls visible for <b class="val" id="val-chromeHold"></b></span><input type="range" min="1" max="6" step="0.1" data-bind="player.chromeHold" data-type="num"></label>
+        <label class="row"><span>Scene length</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="player.duration" data-type="num" min="3" max="60" step="0.5"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
+        <label class="row"><span>Controls visible for</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="player.chromeHold" data-type="num" min="1" max="6" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <div class="row2">
           <label class="row"><span>Left label</span><input data-bind="player.speedText" data-type="text" class="short"></label>
           <label class="row"><span>Center label</span><input data-bind="player.lockText" data-type="text" class="short"></label>
@@ -112,14 +102,15 @@
       <div class="sec-body">
         <div class="filerow"><span>Card image</span><button class="btn tiny" data-file="nextepimg" data-accept="image/*">Upload…</button><span class="fname" id="fname-nextepimg">—</span></div>
         <img class="thumb" id="thumb-nextepimg" alt="" hidden>
-        <label class="row"><span>Image zoom</span><input type="range" min="1" max="3" step="0.05" data-bind="nextep.img.zoom" data-type="num"></label>
-        <label class="row"><span>Image ← →</span><input type="range" min="0" max="1" step="0.01" data-bind="nextep.img.fx" data-type="num"></label>
-        <label class="row"><span>Image ↑ ↓</span><input type="range" min="0" max="1" step="0.01" data-bind="nextep.img.fy" data-type="num"></label>
+        <div class="subhead">Image Adjustment</div>
+        <label class="row"><span>Zoom</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.img.zoom" data-type="num" min="1" max="3" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
+        <label class="row"><span>Position X</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.img.fx" data-type="num" min="0" max="1" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
+        <label class="row"><span>Position Y</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.img.fy" data-type="num" min="0" max="1" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <p class="hint">Zoom and nudge to choose exactly which section of your image the card shows.</p>
         <label class="row"><span>Label</span><input data-bind="nextep.label" data-type="text" class="short"></label>
         <label class="row"><span>Title</span><input data-bind="nextep.title" data-type="text"></label>
         <label class="row"><span>Subtitle</span><input data-bind="nextep.subtitle" data-type="text"></label>
-        <label class="row"><span>Countdown from <b class="val" id="val-nextTimer"></b></span><input type="range" min="3" max="15" step="1" data-bind="nextep.timer" data-type="num"></label>
+        <label class="row"><span>Countdown from</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.timer" data-type="num" min="3" max="15" step="1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <p class="hint">Put <b>{Timer}</b> in the subtitle to show the live countdown — e.g. “Playing in {Timer}…”.</p>
         <label class="row"><span>Card size</span>
           <select data-bind="nextep.size" data-type="select">
@@ -142,23 +133,8 @@
             <option value="fade">Fade in</option>
             <option value="scale">Scale in</option>
           </select></label>
-        <label class="row"><span>Duration <b class="val" id="val-nextDur"></b></span><input type="range" min="3" max="12" step="0.5" data-bind="nextep.duration" data-type="num"></label>
+        <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.duration" data-type="num" min="3" max="12" step="0.5"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <p class="hint">A Netflix-style “next episode” card over a green screen — composite it at the end of your film.</p>
-      </div>
-    </details>
-
-    <details class="sec">
-      <summary>Music</summary>
-      <div class="sec-body">
-        <div class="filerow"><span>Background music</span><button class="btn tiny" data-file="music" data-accept="audio/*">Upload…</button><span class="fname" id="fname-music">—</span></div>
-        <label class="row"><span>Starts at</span>
-          <select data-bind="music.from" data-type="select">
-            <option value="intro">Beginning (with intro)</option>
-            <option value="choose">After the intro</option>
-          </select></label>
-        <label class="row"><span>Volume <b class="val" id="val-musicVol"></b></span><input type="range" min="0" max="1" step="0.05" data-bind="music.volume" data-type="num"></label>
-        <label class="row check"><input type="checkbox" data-bind="music.fadeOut" data-type="check"><span>Fade out at the end</span></label>
-        <p class="hint">Tip: the cursor click sounds are built-in and your logo intro keeps its own audio. Upload your licensed track here and everything is mixed into the exported MP4.</p>
       </div>
     </details>
 
@@ -213,10 +189,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
-<script src="js/renderer.js?v=4"></script>
-<script src="js/export.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/state.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/renderer.js?v=5"></script>
+<script src="js/export.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>
