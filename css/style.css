@@ -167,6 +167,21 @@ input[type="radio"]:checked::after {
 
 /* image-adjustment sub-heading */
 .subhead { color: var(--text); font-size: 12px; font-weight: 700; margin: 12px 0 5px; letter-spacing: .3px; }
+
+/* per-image adjustment collapsible (choose cards & episodes) */
+.adj-ed { margin-top: 8px; border-top: 1px solid var(--line); }
+.adj-ed summary {
+  cursor: pointer; list-style: none; user-select: none;
+  color: var(--muted); font-size: 11.5px; font-weight: 600;
+  padding: 7px 0 2px; display: flex; align-items: center; gap: 6px;
+}
+.adj-ed summary::-webkit-details-marker { display: none; }
+.adj-ed summary::after { content: "▾"; margin-left: auto; transition: transform .15s; }
+.adj-ed:not([open]) summary::after { transform: rotate(-90deg); }
+.adj-ed .row { margin: 7px 0; }
+.adj-ed .row > span { font-size: 11.5px; }
+.adj-ed .stepper input[type="number"] { width: 54px; padding: 6px 4px; }
+.adj-ed .step { width: 26px; height: 28px; font-size: 14px; }
 .val { color: var(--text); font-weight: 700; }
 .hint { color: #77777f; font-size: 11.5px; line-height: 1.5; margin: 8px 0 0; }
 

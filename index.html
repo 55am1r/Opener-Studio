@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -23,6 +23,22 @@
 <main>
   <!-- ============ LEFT: CONTROLS ============ -->
   <aside id="panel">
+
+    <details open class="sec">
+      <summary><i class="fa-solid fa-arrow-pointer"></i> Cursor</summary>
+      <div class="sec-body">
+        <label class="row"><span>Style</span>
+          <select data-bind="cursor.style" data-type="select">
+            <option value="arrow">Arrow</option>
+            <option value="hand">Hand</option>
+            <option value="dot">Dot</option>
+            <option value="ring">Ring</option>
+            <option value="cross">Cross</option>
+          </select></label>
+        <label class="row"><span>Size</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="cursor.size" data-type="num" min="0.5" max="2.5" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
+        <p class="hint">The on-screen cursor that clicks through the Choose, Title and Episodes screens.</p>
+      </div>
+    </details>
 
     <details open class="sec">
       <summary><input type="checkbox" data-bind="intro.enabled" data-type="check" class="sec-check"> 1 · Logo intro <em>(your video)</em></summary>
@@ -189,10 +205,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/renderer.js?v=5"></script>
-<script src="js/export.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/state.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/renderer.js?v=6"></script>
+<script src="js/export.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

@@ -133,28 +133,50 @@ const Rdr = {
 
   drawCursor(ctx, x, y, alpha = 1, clickP = 0) {
     if (alpha <= 0) return;
+    const cur = state.cursor || {};
+    const style = cur.style || "arrow";
+    const size = cur.size || 1;
     ctx.save();
     ctx.globalAlpha *= alpha;
     if (clickP > 0 && clickP < 1) {
       ctx.beginPath();
-      ctx.arc(x, y, 12 + 46 * clickP, 0, Math.PI * 2);
+      ctx.arc(x, y, (12 + 46 * clickP) * size, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - clickP)})`;
       ctx.lineWidth = 4;
       ctx.stroke();
     }
     ctx.translate(x, y);
-    ctx.scale(2.3, 2.3);
-    ctx.beginPath();
-    const pts = [[0, 0], [0, 19], [4.6, 14.6], [8.0, 21.6], [11.0, 20.2], [7.6, 13.3], [13.4, 13.3]];
-    pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
-    ctx.closePath();
+    ctx.scale(2.3 * size, 2.3 * size);
     ctx.fillStyle = "#fff";
     ctx.strokeStyle = "rgba(0,0,0,0.75)";
     ctx.lineWidth = 1.2;
     ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-    ctx.fill();
-    ctx.shadowColor = "transparent";
-    ctx.stroke();
+
+    if (style === "dot" || style === "ring") {
+      ctx.beginPath();
+      ctx.arc(0, 8, 8, 0, Math.PI * 2);
+      if (style === "dot") { ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke(); }
+      else { ctx.lineWidth = 2.4; ctx.strokeStyle = "#fff"; ctx.stroke(); ctx.shadowColor = "transparent";
+        ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.lineWidth = 0.8; ctx.stroke(); }
+    } else if (style === "cross") {
+      ctx.lineCap = "round"; ctx.lineWidth = 2.6; ctx.strokeStyle = "#fff";
+      ctx.beginPath();
+      ctx.moveTo(-9, 8); ctx.lineTo(9, 8); ctx.moveTo(0, -1); ctx.lineTo(0, 17);
+      ctx.stroke(); ctx.shadowColor = "transparent";
+    } else if (style === "hand") {
+      // simple pointing-hand silhouette
+      const h = [[6, 0], [6, 11], [4.4, 9.6], [3.2, 11], [5, 15], [1, 15], [-1, 12],
+                 [-1, 7], [0.6, 7.4], [0.6, 2], [1.8, 2], [1.8, 6.2], [2.6, 6.2],
+                 [2.6, 1], [3.8, 1], [3.8, 6.2], [4.6, 6.2], [4.6, 1.4]];
+      ctx.beginPath();
+      h.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+      ctx.closePath(); ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke();
+    } else { // arrow (default)
+      const pts = [[0, 0], [0, 19], [4.6, 14.6], [8.0, 21.6], [11.0, 20.2], [7.6, 13.3], [13.4, 13.3]];
+      ctx.beginPath();
+      pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+      ctx.closePath(); ctx.fill(); ctx.shadowColor = "transparent"; ctx.stroke();
+    }
     ctx.restore();
   },
   cursorPath(from, to, p) {
@@ -266,10 +288,11 @@ const Rdr = {
 
       // card image
       const img = this.cardImage(i);
+      const cadj = (st.cards[i] && st.cards[i].adj) || {};
       ctx.save();
       this.rr(ctx, c.x, c.y, c.w, c.h, 18 * cs);
       ctx.clip();
-      this.cover(ctx, img, img.naturalWidth || img.width, img.naturalHeight || img.height, c.x, c.y, c.w, c.h);
+      this.cover(ctx, img, img.naturalWidth || img.width, img.naturalHeight || img.height, c.x, c.y, c.w, c.h, cadj.zoom || 1, cadj.fx ?? 0.5, cadj.fy ?? 0.5);
       if (hovered) { ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(c.x, c.y, c.w, c.h); }
       // badge
       const badge = (st.cards[i].badge || "").trim();
@@ -642,7 +665,8 @@ const Rdr = {
       ctx.translate(-(tx + tw / 2), -(y + th / 2));
       this.rr(ctx, tx, y, tw, th, 8);
       ctx.clip();
-      this.cover(ctx, img, img.naturalWidth || img.width, img.naturalHeight || img.height, tx, y, tw, th);
+      const eadj = (st.eps[i] && st.eps[i].adj) || {};
+      this.cover(ctx, img, img.naturalWidth || img.width, img.naturalHeight || img.height, tx, y, tw, th, eadj.zoom || 1, eadj.fx ?? 0.5, eadj.fy ?? 0.5);
       if (hovered) {
         ctx.fillStyle = "rgba(0,0,0,0.25)";
         ctx.fillRect(tx, y, tw, th);

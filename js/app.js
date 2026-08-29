@@ -141,9 +141,10 @@ function applyBindings() {
 }
 function updateValueLabels() { /* values now shown inside the number steppers */ }
 
-/* +/- steppers (replace range sliders); the number input carries the data-bind */
+/* +/- steppers (replace range sliders); the number input carries the data-bind.
+   Per-image adjustment steppers ([data-adj]) are wired separately by wireAdjControl. */
 function wireSteppers() {
-  $$(".stepper").forEach((st) => {
+  $$(".stepper:not([data-adj])").forEach((st) => {
     if (st._wired) return;
     st._wired = true;
     const inp = st.querySelector("input");
@@ -170,6 +171,36 @@ function onStateChanged() {
   Player.renderFrame();
 }
 
+/* ---------------- per-image adjustment (choose cards & episodes) ---------------- */
+function adjControlHTML() {
+  const row = (label, field, min, max, step) =>
+    `<label class="row"><span>${label}</span><div class="stepper" data-adj="${field}" data-min="${min}" data-max="${max}" data-step="${step}">` +
+    `<button type="button" class="step step-dn" tabindex="-1">−</button>` +
+    `<input type="number" min="${min}" max="${max}" step="${step}">` +
+    `<button type="button" class="step step-up" tabindex="-1">＋</button></div></label>`;
+  return `<details class="adj-ed"><summary><i class="fa-solid fa-sliders"></i> Image adjustment</summary>` +
+    row("Zoom", "zoom", 1, 3, 0.1) + row("Position X", "fx", 0, 1, 0.1) + row("Position Y", "fy", 0, 1, 0.1) +
+    `</details>`;
+}
+function wireAdjControl(div, obj) {
+  if (!obj.adj) obj.adj = imgAdj();
+  div.querySelectorAll(".adj-ed .stepper").forEach((st) => {
+    const field = st.dataset.adj;
+    const min = parseFloat(st.dataset.min), max = parseFloat(st.dataset.max), step = parseFloat(st.dataset.step);
+    const dec = (String(step).split(".")[1] || "").length;
+    const inp = st.querySelector("input");
+    inp.value = obj.adj[field];
+    const commit = (v) => {
+      v = parseFloat(Math.min(max, Math.max(min, v)).toFixed(dec));
+      obj.adj[field] = v; inp.value = v;
+      onStateChanged();
+    };
+    st.querySelector(".step-dn").onclick = () => commit((parseFloat(inp.value) || 0) - step);
+    st.querySelector(".step-up").onclick = () => commit((parseFloat(inp.value) || 0) + step);
+    inp.addEventListener("change", () => { const v = parseFloat(inp.value); commit(isNaN(v) ? min : v); });
+  });
+}
+
 /* ---------------- cards editor ---------------- */
 function renderCardsEditor() {
   const wrap = $("#cardsEditor");
@@ -191,8 +222,10 @@ function renderCardsEditor() {
       <div class="fields">
         <input type="text" placeholder="Label" value="${escapeAttr(card.label)}" data-k="label">
         <input type="text" placeholder="Badge (optional)" value="${escapeAttr(card.badge)}" data-k="badge">
-      </div>`;
+      </div>
+      ${adjControlHTML()}`;
     wrap.appendChild(div);
+    wireAdjControl(div, card);
     div.querySelector('input[type="radio"]').addEventListener("change", () => {
       state.choose.selected = i; onStateChanged();
     });
@@ -244,8 +277,10 @@ function renderEpisodesEditor() {
       </div>
       <div class="fields">
         <input type="text" placeholder="One-line description (optional)" value="${escapeAttr(ep.desc)}" data-k="desc">
-      </div>`;
+      </div>
+      ${adjControlHTML()}`;
     wrap.appendChild(div);
+    wireAdjControl(div, ep);
     div.querySelector('input[type="radio"]').addEventListener("change", () => {
       state.episodes.selected = i; autoEpisodeLabel(); onStateChanged();
     });
@@ -527,12 +562,12 @@ const ExportUI = {
 
   $("#btnAddCard").onclick = () => {
     if (state.choose.cards.length >= MAX_CARDS) return alert("Maximum " + MAX_CARDS + " cards.");
-    state.choose.cards.push({ img: newAssetId(), label: "New Event", badge: "" });
+    state.choose.cards.push({ img: newAssetId(), label: "New Event", badge: "", adj: imgAdj() });
     renderCardsEditor(); onStateChanged();
   };
   $("#btnAddEp").onclick = () => {
     if (state.episodes.eps.length >= MAX_EPISODES) return alert("Maximum " + MAX_EPISODES + " episodes.");
-    state.episodes.eps.push({ img: newAssetId(), title: "New Event", len: "30m", desc: "" });
+    state.episodes.eps.push({ img: newAssetId(), title: "New Event", len: "30m", desc: "", adj: imgAdj() });
     renderEpisodesEditor(); onStateChanged();
   };
 

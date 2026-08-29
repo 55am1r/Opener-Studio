@@ -6,9 +6,12 @@ const MAX_EPISODES = 10;
 const VIDEO_SLOTS = new Set(["introvid", "titlevid"]); // slots stored as HTMLVideoElements
 const CHROMA_GREEN = "#00B140"; // standard digital-green key colour for compositing
 
+const imgAdj = () => ({ zoom: 1, fx: 0.5, fy: 0.5 }); // reframe: which section of an image shows
+
 const DEFAULT_STATE = () => ({
   meta: { nextId: 100 },
   brand: { wordmark: "NETFLIX", accent: "#e50914" },
+  cursor: { style: "arrow", size: 1 }, // on-screen cursor shape/size
   intro: { enabled: true, duration: 4.0 }, // plays an uploaded logo-intro video
   choose: {
     enabled: true, duration: 4.6,
@@ -16,9 +19,9 @@ const DEFAULT_STATE = () => ({
     moreText: "More Episodes",
     selected: 2,
     cards: [
-      { img: "card1", label: "Engagement", badge: "" },
-      { img: "card2", label: "Wedding", badge: "" },
-      { img: "card3", label: "Baby Shower", badge: "New Season" },
+      { img: "card1", label: "Engagement", badge: "", adj: imgAdj() },
+      { img: "card2", label: "Wedding", badge: "", adj: imgAdj() },
+      { img: "card3", label: "Baby Shower", badge: "New Season", adj: imgAdj() },
     ],
   },
   title: {
@@ -36,12 +39,12 @@ const DEFAULT_STATE = () => ({
     heading: "Episodes", seasonText: "Season 1",
     selected: 5,
     eps: [
-      { img: "ep1", title: "Bride Making", len: "34m", desc: "Every brushstroke and bangle brings her closer to the moment she has dreamed of." },
-      { img: "ep2", title: "Groom Making", len: "28m", desc: "Calm outside, butterflies inside — the groom gets ready for his biggest day." },
-      { img: "ep3", title: "Haldi", len: "41m", desc: "Turmeric, laughter and happy tears as both families bless the couple." },
-      { img: "ep4", title: "Sangeeth", len: "52m", desc: "A night of music and dance where two families become one big celebration." },
-      { img: "ep5", title: "Reception", len: "45m", desc: "An evening of lights, smiles and wishes from everyone they love." },
-      { img: "ep6", title: "Wedding", len: "1h 12m", desc: "Two hearts, one promise — the moment everything was leading to." },
+      { img: "ep1", title: "Bride Making", len: "34m", desc: "Every brushstroke and bangle brings her closer to the moment she has dreamed of.", adj: imgAdj() },
+      { img: "ep2", title: "Groom Making", len: "28m", desc: "Calm outside, butterflies inside — the groom gets ready for his biggest day.", adj: imgAdj() },
+      { img: "ep3", title: "Haldi", len: "41m", desc: "Turmeric, laughter and happy tears as both families bless the couple.", adj: imgAdj() },
+      { img: "ep4", title: "Sangeeth", len: "52m", desc: "A night of music and dance where two families become one big celebration.", adj: imgAdj() },
+      { img: "ep5", title: "Reception", len: "45m", desc: "An evening of lights, smiles and wishes from everyone they love.", adj: imgAdj() },
+      { img: "ep6", title: "Wedding", len: "1h 12m", desc: "Two hearts, one promise — the moment everything was leading to.", adj: imgAdj() },
     ],
   },
   player: {
@@ -86,7 +89,7 @@ function loadState() {
     }
     if (saved.choose && Array.isArray(saved.choose.cards)) {
       base.choose.cards = saved.choose.cards.map((c, i) =>
-        Object.assign({ img: "card" + (i + 1), label: "", badge: "" }, c));
+        Object.assign({ img: "card" + (i + 1), label: "", badge: "", adj: imgAdj() }, c));
       // migrate pre-episodes saves that used a separate count field
       if (typeof saved.choose.count === "number") {
         base.choose.cards = base.choose.cards.slice(0, clamp(saved.choose.count, 2, MAX_CARDS));
@@ -95,7 +98,7 @@ function loadState() {
     }
     if (saved.episodes && Array.isArray(saved.episodes.eps)) {
       base.episodes.eps = saved.episodes.eps.map((e, i) =>
-        Object.assign({ img: "ep" + (i + 1), title: "", len: "", desc: "" }, e));
+        Object.assign({ img: "ep" + (i + 1), title: "", len: "", desc: "", adj: imgAdj() }, e));
     }
     base.choose.selected = clamp(base.choose.selected, 0, base.choose.cards.length - 1);
     base.episodes.selected = clamp(base.episodes.selected, 0, base.episodes.eps.length - 1);
