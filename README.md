@@ -1,72 +1,91 @@
-# Opener Studio — Netflix-style wedding openers
+# Opener Studio — make a Netflix-style intro in minutes
 
-A self-contained, **backend-free** web app for building Netflix-style openers for
-wedding films (engagement, wedding, baby shower, …) with **everything replaceable**
-— photos, videos, names, titles, descriptions, colors, sounds — and **one-click
-MP4 export**. Everything runs in the browser: canvas rendering, audio mixing, and
-frame-accurate H.264 encoding (via WebCodecs + [mp4-muxer](https://github.com/Vanilagy/mp4-muxer)).
+Turn your photos and clips into a cinematic, **Netflix-style opener** — the logo
+sting, the "Choose one to watch" row, the big title page, the episode list, the
+player and the "Next episode" card — all in your browser, with **everything
+editable** and a **one-click MP4 export**. No editing software, no timeline
+skills, no installs.
 
-The generated opener is built from six scenes; each can be toggled on/off, and its
-duration, text, colors and assets are all editable live:
+Great for **wedding and engagement films, baby showers, birthdays and events**,
+but just as handy for **YouTube/Instagram intros, brand or product reveals,
+portfolio openers, event recaps and "coming soon" teasers**. If you can upload a
+photo and type a title, you can make one.
 
-1. **Logo intro** — plays **your own uploaded logo-intro video** (with its own
-   sound) at the very start; its length sets the intro length automatically.
-2. **"Choose one to watch"** — 2–8 photo cards with big outlined numbers, an
-   optional badge (e.g. "New Season"), and an animated cursor that picks one.
-3. **Title page** — series badge, big condensed title, clickable star rating,
-   description and Play / More Info / Close buttons, over a background **photo or
-   video**. The cursor clicks through to the Episodes tab.
-4. **Episodes list** — 2–10 event-wise episodes (Bride Making, Groom Making,
-   Haldi, Sangeeth, Reception, Wedding, …), each with its own photo, title,
-   length and one-line description. The list auto-scrolls to the picked episode.
-5. **Player** — a **solid green screen** (for compositing your real footage in
-   post) with Netflix-style controls, episode label and progress bar animating
-   on top.
-6. **Next episode card** — a Netflix "up next" card over green screen, with a
-   countdown `{Timer}` token, three sizes (compact bar / wide banner / tall
-   poster, poster in S/M/L), a 9-position placement grid, four entrance
-   animations, editable text, and an uploadable image you can zoom/pan to frame.
+---
 
-## Run it locally
+## What you can build
 
-```bash
-cd opener-studio
-python3 serve.py 8787
-```
+The opener is made of **six scenes**. Turn any of them on or off, reorder your
+story, and edit every word, colour, photo and timing live:
 
-Open <http://localhost:8787> in **Chrome or Edge** (export needs their video
-encoder). `serve.py` is only a static file server — the app needs to be served
-over `http(s)://` rather than opened as a `file://`, and the "Load demo project"
-button fetches the bundled sample assets.
+1. **Logo intro** — drop in your own logo-intro video (with its own sound) and it
+   plays first, just like a studio sting.
+2. **"Choose one to watch"** — a row of 2–8 photo cards with big outlined numbers,
+   optional badges (e.g. "New Season"), and an animated cursor that picks one.
+3. **Title page** — a full-screen photo **or video** background, a bold title,
+   a clickable star rating, a description and Netflix-style **Play / More Info /
+   Close** buttons.
+4. **Episodes list** — 2–10 "episodes" (Bride Making, Haldi, Sangeeth, Reception,
+   Wedding…), each with its own photo, title, length and one-line description.
+   The list scrolls and the cursor clicks your chosen one.
+5. **Player** — a **green screen** with the Netflix-style controls animating on
+   top, so you can drop your real footage behind it in any editor afterwards.
+6. **Next-episode card** — the "Up next" card with a live countdown, in three
+   sizes (compact / banner / tall poster), nine placements and four entrance
+   animations.
 
-## Deploy it
+### Make it yours
+- **Your media everywhere** — logo video, card photos, a title photo or video,
+  episode photos and a next-episode image. Every image has a **Zoom / Position**
+  control so you can frame exactly the part you want.
+- **Custom cursor** — pick the on-screen pointer's **shape** (arrow, hand, dot,
+  ring, cross) and **size**; watch it glide and click through each screen.
+- **Text, colours and timing** — rename every label, set each scene's duration,
+  choose your accent, and rate the title with tappable stars.
+- **Two preview tabs** — **Full opener** plays the whole thing; **This section**
+  previews just the part you're editing. They stay in sync, and there's a
+  **fullscreen** button for both.
+- **Auto-save** — your project (text and uploaded files) is kept in your browser,
+  so it's still there when you come back.
 
-There is **no backend** — publish the folder to any static host (Netlify, GitHub
-Pages, Vercel, Cloudflare Pages, S3, …). No build step; the site root is
-`index.html`. (`serve.py` is a local dev convenience and isn't used in
-production.)
+### Export
+- **MP4 at 1080p or 4K**, 24 / 25 / 30 fps, with a **Quality** setting for
+  crisp, high-bitrate video.
+- **One full video** or **individual sections** (each scene as its own file).
+- **Trim** the full opener with **In / Out** points (grab the current playhead
+  with one click) to export just a slice.
+- Sound — your logo intro's audio, the cursor clicks and any music you add — is
+  mixed straight into the file.
 
-## Use it
+---
 
-- **Load demo project** fills every slot with sample photos and a clip so you can
-  see the full flow immediately.
-- Edit anything in the left panel — the preview updates live. Each scene has an
-  on/off toggle and a duration.
-- Upload per project: a logo-intro video; 2–8 card photos; a title background
-  photo or video; 2–10 episode photos; and an optional next-episode image plus
-  background music.
-- Your texts and files are auto-saved in the browser (localStorage + IndexedDB),
-  so the project survives reloads.
-- **Export MP4**: 1080p or 4K, 24/25/30 fps, rendered frame-by-frame (not a
-  screen recording) with the logo-intro audio, cursor clicks and music mixed in.
-  Choose **one full video**, or **individual sections** (each scene as its own
-  file). Files land in your Downloads folder.
+## Make one — step by step
 
-## Notes
+1. **Start fast:** click **Load demo project** to fill every slot with sample
+   media, then swap pieces out — or start blank and build your own.
+2. **Add your logo intro:** in *1 · Logo intro*, upload your intro video. Its
+   length sets the intro automatically.
+3. **Pick the cards:** in *2 · Choose one to watch*, upload 2–8 photos, label
+   them, and choose which card the cursor clicks.
+4. **Set the title:** in *3 · Title page*, upload a background photo or video,
+   type your title and description, and set the star rating.
+5. **List your episodes:** in *4 · Episodes list*, add your events with photos and
+   titles; pick the one the cursor opens.
+6. **Frame your player & next card:** keep *5 · Player* as a green screen for
+   compositing later, and set up the *6 · Next-episode* card if you want it.
+7. **Preview:** use **This section** to fine-tune each part, then **Full opener**
+   (or fullscreen) to watch it all.
+8. **Export:** open **Export**, choose resolution, frame rate and quality, then
+   **Export MP4** — the file lands in your Downloads.
 
-- Cursor click sounds are original synthesized audio; your logo intro keeps its
-  own soundtrack. Upload any licensed music track for the background.
-- Fonts: Anton (SIL Open Font License) embedded in `css/fonts.css`.
-- This tool is for a studio's private, client-commissioned tribute videos.
-  "Netflix" and its logo are trademarks of Netflix, Inc. — swap the wordmark,
-  accent color and labels for your own branding where appropriate.
+> **Tip:** Export runs in **Chrome or Edge**. Editing and preview work in any
+> modern browser.
+
+---
+
+## A note on branding
+
+The Netflix look is a template — swap the wordmark, accent colour and labels for
+your own studio or channel. "Netflix" and its logo are trademarks of Netflix,
+Inc.; this tool is for personal and client tribute videos, not for
+impersonating Netflix.
