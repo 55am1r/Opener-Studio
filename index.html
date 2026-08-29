@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 
@@ -191,6 +191,10 @@
 
   <!-- ============ RIGHT: PREVIEW ============ -->
   <section class="stage">
+    <div class="preview-tabs">
+      <button class="ptab active" data-mode="full"><i class="fa-solid fa-film"></i> Full opener</button>
+      <button class="ptab" data-mode="section"><i class="fa-solid fa-crop-simple"></i> This section</button>
+    </div>
     <div class="canvas-wrap"><canvas id="preview" width="1920" height="1080"></canvas></div>
     <div class="transport">
       <button id="btnPlay" class="btn play" title="Space"><i class="fa-solid fa-play"></i></button>
@@ -205,10 +209,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=6"></script>
-<script src="js/audio.js?v=6"></script>
-<script src="js/renderer.js?v=6"></script>
-<script src="js/export.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/state.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/renderer.js?v=7"></script>
+<script src="js/export.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

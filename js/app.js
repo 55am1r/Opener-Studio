@@ -6,20 +6,56 @@ const $$ = (s) => Array.from(document.querySelectorAll(s));
 
 /* ---------------- preview playback ---------------- */
 const Player = {
-  t: 0, playing: false, raf: 0, lastNow: 0, tl: null,
+  t: 0, playing: false, raf: 0, lastNow: 0,
+  tl: null, fullTl: null, mode: "full", activeScene: null, sectionScene: null,
   canvas: null, ctx: null,
 
   init() {
     this.canvas = $("#preview");
     this.ctx = this.canvas.getContext("2d", { alpha: false });
     this.refreshTimeline();
+    if (!this.activeScene && this.fullTl.scenes[0]) this.activeScene = this.fullTl.scenes[0].name;
   },
   refreshTimeline() {
-    this.tl = computeTimeline();
+    this.fullTl = computeTimeline();
+    if (this.mode === "section") {
+      let scene = this.fullTl.scenes.find((s) => s.name === this.activeScene) || this.fullTl.scenes[0];
+      this.sectionScene = scene || null;
+      this.tl = scene ? Exporter.sceneTimeline(scene) : this.fullTl;
+    } else {
+      this.sectionScene = null;
+      this.tl = this.fullTl;
+    }
     this.t = clamp(this.t, 0, this.tl.total);
     $("#scrub").max = Math.round(this.tl.total * 1000);
     this.updateUI();
     renderChips();
+  },
+  // switch preview tab (full opener <-> current section), keeping the same moment
+  setMode(mode) {
+    if (mode === this.mode) return;
+    const wasPlaying = this.playing;
+    this.pause();
+    const globalT = (this.mode === "section" && this.sectionScene) ? this.sectionScene.start + this.t : this.t;
+    this.mode = mode;
+    $$(".ptab").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+    this.refreshTimeline();
+    this.t = (mode === "section" && this.sectionScene)
+      ? clamp(globalT - this.sectionScene.start, 0, this.tl.total)
+      : clamp(globalT, 0, this.tl.total);
+    this.seek(this.t);
+    if (wasPlaying) this.play();
+  },
+  // the section being edited drives the "This section" tab
+  setActiveScene(name, fromStart = false) {
+    if (!name || name === this.activeScene) { if (this.mode === "full") this.updateUI(); return; }
+    this.activeScene = name;
+    if (this.mode === "section") {
+      this.refreshTimeline();
+      this.seek(fromStart ? 0 : this.t);
+    } else {
+      this.updateUI(); // just move the chip highlight
+    }
   },
   renderFrame() {
     Rdr.render(this.ctx, this.t, { timeline: this.tl });
@@ -29,8 +65,11 @@ const Player = {
     $("#timeLabel").textContent = `${this.t.toFixed(1)} / ${this.tl.total.toFixed(1)}`;
     $("#scrub").value = Math.round(this.t * 1000);
     $$("#sceneChips .chip").forEach((chip) => {
-      const s = this.tl.scenes[+chip.dataset.i];
-      chip.classList.toggle("active", s && this.t >= s.start && this.t < s.start + s.dur);
+      const s = this.fullTl.scenes[+chip.dataset.i];
+      const active = this.mode === "section"
+        ? (s && s.name === this.activeScene)
+        : (s && this.t >= s.start && this.t < s.start + s.dur);
+      chip.classList.toggle("active", !!active);
     });
   },
 
@@ -109,14 +148,18 @@ function renderChips() {
   const wrap = $("#sceneChips");
   wrap.innerHTML = "";
   const names = { intro: "1 · Intro", choose: "2 · Choose", title: "3 · Title", episodes: "4 · Episodes", player: "5 · Player", nextep: "6 · Next" };
-  Player.tl.scenes.forEach((s, i) => {
+  (Player.fullTl || Player.tl).scenes.forEach((s, i) => {
     const el = document.createElement("button");
     el.className = "chip";
     el.dataset.i = i;
-    el.textContent = `${names[s.name]}  ${s.start.toFixed(1)}s`;
-    el.onclick = () => Player.seek(s.start + 0.05);
+    el.textContent = Player.mode === "section" ? names[s.name] : `${names[s.name]}  ${s.start.toFixed(1)}s`;
+    el.onclick = () => {
+      if (Player.mode === "section") Player.setActiveScene(s.name, true);
+      else Player.seek(s.start + 0.05);
+    };
     wrap.appendChild(el);
   });
+  Player.updateUI();
 }
 
 /* ---------------- generic input bindings ---------------- */
@@ -559,6 +602,16 @@ const ExportUI = {
   Player.renderFrame();
 
   $('[data-bind="nextep.size"]').addEventListener("change", updateNextSizeUI);
+
+  // preview tabs (full opener <-> current section) + active-section tracking
+  $$(".ptab").forEach((b) => (b.onclick = () => Player.setMode(b.dataset.mode)));
+  const activeFromEvent = (e) => {
+    const sec = e.target.closest(".sec");
+    const chk = sec && sec.querySelector(".sec-check[data-bind]");
+    if (chk) Player.setActiveScene(chk.dataset.bind.split(".")[0]);
+  };
+  $("#panel").addEventListener("focusin", activeFromEvent);
+  $("#panel").addEventListener("click", activeFromEvent, true);
 
   $("#btnAddCard").onclick = () => {
     if (state.choose.cards.length >= MAX_CARDS) return alert("Maximum " + MAX_CARDS + " cards.");
