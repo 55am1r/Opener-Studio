@@ -57,7 +57,7 @@ const DEFAULT_STATE = () => ({
     enabled: false, duration: 5.5, fade: true,
     label: "Next Episode", title: "Reception",
     subtitle: "Playing in {Timer}...",
-    timer: 5, placement: "bottom-right", animation: "slide-up",
+    timer: 5, placement: "bottom-right", animation: "slide-up", animOut: "match",
     size: "compact",                    // compact | banner | poster
     posterScale: "large",               // small | medium | large (poster only)
     img: { zoom: 1, fx: 0.5, fy: 0.5 }, // reframe: which section of the image shows

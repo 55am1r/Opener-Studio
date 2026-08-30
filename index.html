@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="vendor/fa/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body>
 
@@ -142,13 +142,24 @@
             <option value="large">Large</option>
           </select></label>
         <label class="col"><span>Position</span><div id="nextPlacement" class="pos-grid"></div></label>
-        <label class="row"><span>Animation</span>
+        <label class="row"><span>In animation</span>
           <select data-bind="nextep.animation" data-type="select">
-            <option value="slide-up">Slide up</option>
+            <option value="slide-up">Slide up (from below)</option>
+            <option value="slide-down">Slide down (from above)</option>
             <option value="slide-left">Slide from left</option>
             <option value="slide-right">Slide from right</option>
             <option value="fade">Fade in</option>
             <option value="scale">Scale in</option>
+          </select></label>
+        <label class="row"><span>Out animation</span>
+          <select data-bind="nextep.animOut" data-type="select">
+            <option value="match">Match in (reverse)</option>
+            <option value="slide-up">Slide down (exit)</option>
+            <option value="slide-down">Slide up (exit)</option>
+            <option value="slide-left">Slide left (exit)</option>
+            <option value="slide-right">Slide right (exit)</option>
+            <option value="fade">Fade out</option>
+            <option value="scale">Scale down</option>
           </select></label>
         <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.duration" data-type="num" min="3" max="12" step="0.5"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <label class="row"><span>Fade in / out</span><input type="checkbox" class="toggle" data-bind="nextep.fade" data-type="check"></label>
@@ -230,10 +241,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=15"></script>
-<script src="js/audio.js?v=15"></script>
-<script src="js/renderer.js?v=15"></script>
-<script src="js/export.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/state.js?v=16"></script>
+<script src="js/audio.js?v=16"></script>
+<script src="js/renderer.js?v=16"></script>
+<script src="js/export.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

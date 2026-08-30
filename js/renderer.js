@@ -911,6 +911,16 @@ const Rdr = {
   SUB_BAR: "rgba(231,225,243,0.95)", // light-lavender highlight, dark text (matches the reference)
   SUB_INK: "#1b1b22",
 
+  // offset for a next-ep animation; k=0 placed, k=1 fully off-position (fade is alpha-only elsewhere)
+  animOffset(name, k) {
+    if (name === "slide-up") return { dx: 0, dy: k * 90, scl: 1 };
+    if (name === "slide-down") return { dx: 0, dy: -k * 90, scl: 1 };
+    if (name === "slide-left") return { dx: -k * 160, dy: 0, scl: 1 };
+    if (name === "slide-right") return { dx: k * 160, dy: 0, scl: 1 };
+    if (name === "scale") return { dx: 0, dy: 0, scl: 1 - 0.18 * k };
+    return { dx: 0, dy: 0, scl: 1 }; // fade → alpha only
+  },
+
   drawNextEp(ctx, lt, sc) {
     const st = state.nextep;
 
@@ -925,20 +935,17 @@ const Rdr = {
       const dim = this.nextEpSize(st.size);
       const { x, y } = this.nextEpPos(st.placement, dim.w, dim.h);
 
-      // entrance animation
-      const e = 1 - inP;
-      let dx = 0, dy = 0, scl = 1;
-      if (st.animation === "slide-up") dy = e * 90;
-      else if (st.animation === "slide-left") dx = -e * 160;
-      else if (st.animation === "slide-right") dx = e * 160;
-      else if (st.animation === "scale") scl = lerp(0.82, 1, inP);
-      // "fade" → alpha only
+      // entrance uses the in-animation; exit uses the out-animation (defaults to matching
+      // the in, so the card leaves the same way it arrived). Only one is active at a time.
+      const outName = (st.animOut && st.animOut !== "match") ? st.animOut : st.animation;
+      const off = outP > 0 ? this.animOffset(outName, easeIn(outP))
+                           : this.animOffset(st.animation, 1 - inP);
 
       ctx.save();
       ctx.globalAlpha = alpha;
       const ccx = x + dim.w / 2, ccy = y + dim.h / 2;
-      ctx.translate(ccx + dx, ccy + dy);
-      ctx.scale(scl, scl);
+      ctx.translate(ccx + off.dx, ccy + off.dy);
+      ctx.scale(off.scl, off.scl);
       ctx.translate(-ccx, -ccy);
 
       if (st.size === "poster") this.drawNextPoster(ctx, st, x, y, dim, lt);
