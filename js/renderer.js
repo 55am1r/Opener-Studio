@@ -850,9 +850,13 @@ const Rdr = {
       ctx.restore();
     }
 
-    // fade in from black at scene start
-    const inB = 1 - prog(lt, 0, 0.28);
-    if (inB > 0) { ctx.fillStyle = `rgba(0,0,0,${inB})`; ctx.fillRect(0, 0, this.W, this.H); }
+    // optional fade in/out from black at the scene edges
+    if (st.fade) {
+      const inB = 1 - prog(lt, 0, 0.28);
+      if (inB > 0) { ctx.fillStyle = `rgba(0,0,0,${inB})`; ctx.fillRect(0, 0, this.W, this.H); }
+      const outB = prog(lt, dur - 0.32, dur);
+      if (outB > 0) { ctx.fillStyle = `rgba(0,0,0,${outB})`; ctx.fillRect(0, 0, this.W, this.H); }
+    }
   },
 
   /* ---------------- NEXT-EPISODE card scene ---------------- */
@@ -944,8 +948,13 @@ const Rdr = {
       ctx.restore();
     }
 
-    const inB = 1 - prog(lt, 0, 0.25);
-    if (inB > 0) { ctx.fillStyle = `rgba(0,0,0,${inB})`; ctx.fillRect(0, 0, this.W, this.H); }
+    // optional fade in/out from black at the scene edges
+    if (st.fade) {
+      const inB = 1 - prog(lt, 0, 0.25);
+      if (inB > 0) { ctx.fillStyle = `rgba(0,0,0,${inB})`; ctx.fillRect(0, 0, this.W, this.H); }
+      const outB = prog(lt, sc.dur - 0.3, sc.dur);
+      if (outB > 0) { ctx.fillStyle = `rgba(0,0,0,${outB})`; ctx.fillRect(0, 0, this.W, this.H); }
+    }
   },
   cardShell(ctx, x, y, w, h, r) {
     this.rr(ctx, x, y, w, h, r); ctx.fillStyle = "#0c0c0e"; ctx.fill();
@@ -1076,9 +1085,13 @@ const Rdr = {
       else if (sc.name === "nextep") this.drawNextEp(ctx, lt, sc);
     }
 
-    // global end fade
+    // global end fade — skipped when the last scene is a green-screen section with fade off,
+    // so its final frame stays clean for compositing
+    const last = tl.scenes[tl.scenes.length - 1];
+    const skipEndFade = last && ((last.name === "player" && !state.player.fade) ||
+                                 (last.name === "nextep" && !state.nextep.fade));
     const out = prog(t, tl.total - 0.45, tl.total - 0.02);
-    if (out > 0) { ctx.fillStyle = `rgba(0,0,0,${out})`; ctx.fillRect(0, 0, this.W, this.H); }
+    if (out > 0 && !skipEndFade) { ctx.fillStyle = `rgba(0,0,0,${out})`; ctx.fillRect(0, 0, this.W, this.H); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   },
 };

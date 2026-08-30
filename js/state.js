@@ -51,10 +51,10 @@ const DEFAULT_STATE = () => ({
     enabled: true, duration: 8,
     episode: "S01:E06 “WEDDING”",
     speedText: "Speed(1x)", lockText: "Lock", subsText: "Subtitles",
-    chromeHold: 2.6,
+    chromeHold: 2.6, fade: true, // fade in/out from black at the scene edges
   },
   nextep: {
-    enabled: false, duration: 5.5,
+    enabled: false, duration: 5.5, fade: true,
     label: "Next Episode", title: "Reception",
     subtitle: "Playing in {Timer}...",
     timer: 5, placement: "bottom-right", animation: "slide-up",

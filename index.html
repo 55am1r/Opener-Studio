@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="vendor/fa/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=15">
 </head>
 <body>
 
@@ -110,6 +110,7 @@
           <label class="row"><span>Center label</span><input data-bind="player.lockText" data-type="text" class="short"></label>
         </div>
         <label class="row"><span>Right label</span><input data-bind="player.subsText" data-type="text" class="short"></label>
+        <label class="row"><span>Fade in / out</span><input type="checkbox" class="toggle" data-bind="player.fade" data-type="check"></label>
       </div>
     </details>
 
@@ -150,6 +151,7 @@
             <option value="scale">Scale in</option>
           </select></label>
         <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="nextep.duration" data-type="num" min="3" max="12" step="0.5"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
+        <label class="row"><span>Fade in / out</span><input type="checkbox" class="toggle" data-bind="nextep.fade" data-type="check"></label>
         <p class="hint">A Netflix-style “next episode” card over a green screen — composite it at the end of your film.</p>
       </div>
     </details>
@@ -228,10 +230,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/renderer.js?v=14"></script>
-<script src="js/export.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/state.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/renderer.js?v=15"></script>
+<script src="js/export.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

@@ -139,34 +139,34 @@ body.scrubbing, body.scrubbing * { user-select: none !important; cursor: ew-resi
 .step:hover { background: #2a2a31; border-color: #45454f; }
 .step:active { transform: scale(.92); }
 
-/* premium toggle switch (section enable) */
-.sec-check {
+/* premium toggle switch (section enable + inline .toggle options) */
+.sec-check, .toggle {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
   flex: 0 0 auto; width: 32px; height: 18px; border-radius: 999px;
   background: #3a3a44; border: none; position: relative; cursor: pointer; margin: 0;
   transition: background .2s;
 }
-.sec-check::after {
+.sec-check::after, .toggle::after {
   content: ""; position: absolute; top: 2px; left: 2px;
   width: 14px; height: 14px; border-radius: 50%; background: #fff;
   box-shadow: 0 1px 2px rgba(0,0,0,.5); transition: transform .2s;
 }
-.sec-check:checked { background: var(--red); }
-.sec-check:checked::after { transform: translateX(14px); }
+.sec-check:checked, .toggle:checked { background: var(--red); }
+.sec-check:checked::after, .toggle:checked::after { transform: translateX(14px); }
 
 /* themed checkboxes (non-switch) & radios */
-input[type="checkbox"]:not(.sec-check), input[type="radio"] {
+input[type="checkbox"]:not(.sec-check):not(.toggle), input[type="radio"] {
   appearance: none; -webkit-appearance: none; -moz-appearance: none;
   flex: 0 0 auto; width: 18px; height: 18px;
   border: 1.5px solid var(--line); background: #101014;
   cursor: pointer; position: relative; margin: 0;
   transition: background .15s, border-color .15s;
 }
-input[type="checkbox"]:not(.sec-check) { border-radius: 6px; }
+input[type="checkbox"]:not(.sec-check):not(.toggle) { border-radius: 6px; }
 input[type="radio"] { width: 16px; height: 16px; border-radius: 50%; }
-input[type="checkbox"]:not(.sec-check):hover, input[type="radio"]:hover { border-color: #55555f; }
-input[type="checkbox"]:not(.sec-check):checked { background: var(--red); border-color: var(--red); }
-input[type="checkbox"]:not(.sec-check):checked::after {
+input[type="checkbox"]:not(.sec-check):not(.toggle):hover, input[type="radio"]:hover { border-color: #55555f; }
+input[type="checkbox"]:not(.sec-check):not(.toggle):checked { background: var(--red); border-color: var(--red); }
+input[type="checkbox"]:not(.sec-check):not(.toggle):checked::after {
   content: ""; position: absolute; left: 5.5px; top: 2px;
   width: 4px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0;
   transform: rotate(45deg);
