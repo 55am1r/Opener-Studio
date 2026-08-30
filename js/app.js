@@ -4,6 +4,19 @@
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 
+// is the element a text box you'd type spaces into? (untyped <input> defaults to text)
+function isTextEntry(el) {
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA") return true;
+  if (tag === "INPUT") {
+    const t = (el.getAttribute("type") || "text").toLowerCase();
+    return !["checkbox", "radio", "range", "button", "submit", "reset", "file", "color", "number"].includes(t);
+  }
+  return false;
+}
+
 /* ---------------- preview playback ---------------- */
 const Player = {
   t: 0, playing: false, raf: 0, lastNow: 0,
@@ -662,6 +675,7 @@ const ExportUI = {
     const base = ($("#expName").value.trim() || "wedding-opener");
     const mode = $("#expMode").value;
     const bitrate = this.bitrateFor(h);
+    const tenBit = !!($("#exp10bit") && $("#exp10bit").checked);
     $("#exportForm").hidden = true;
     $("#exportProgress").hidden = false;
     Player.pause();
@@ -674,7 +688,7 @@ const ExportUI = {
         for (let i = 0; i < n; i++) {
           const sc = scenes[i];
           const blob = await Exporter.exportVideo({
-            width: w, height: h, fps, bitrate, timeline: Exporter.sceneTimeline(sc),
+            width: w, height: h, fps, bitrate, tenBit, timeline: Exporter.sceneTimeline(sc),
             onProgress: (p, msg) => {
               $("#expBar").style.width = Math.round(((i + p) / n) * 100) + "%";
               $("#expStatus").textContent = `Section ${i + 1}/${n} · ${sc.name} — ${msg}`;
@@ -688,12 +702,12 @@ const ExportUI = {
         $("#exportProgress").hidden = true;
         $("#exportDone").hidden = false;
         $("#expDownload").style.display = "none";
-        $("#expDoneMsg").textContent = `Done — ${saved.length} section files saved to your Downloads.`;
+        $("#expDoneMsg").textContent = `Done — ${saved.length} section files (${Exporter.lastCodecLabel}) saved to your Downloads.`;
       } else {
         // full opener — honour the trim range if enabled
         const trim = (state.trim && state.trim.enabled) ? state.trim : null;
         const blob = await Exporter.exportVideo({
-          width: w, height: h, fps, bitrate,
+          width: w, height: h, fps, bitrate, tenBit,
           startSec: trim ? trim.from : 0,
           endSec: trim ? trim.to : null,
           onProgress: (p, msg) => {
@@ -708,7 +722,7 @@ const ExportUI = {
         a.click(); // trigger the save immediately
         $("#exportProgress").hidden = true;
         $("#exportDone").hidden = false;
-        $("#expDoneMsg").textContent = `Done — ${base}.mp4 (${(blob.size / 1e6).toFixed(1)} MB) saved to your Downloads.`;
+        $("#expDoneMsg").textContent = `Done — ${base}.mp4 · ${Exporter.lastCodecLabel} · ${(blob.size / 1e6).toFixed(1)} MB, saved to your Downloads.`;
       }
     } catch (e) {
       $("#exportProgress").hidden = true;
@@ -770,11 +784,12 @@ const ExportUI = {
   $("#scrub").addEventListener("input", (e) => Player.seek(+e.target.value / 1000));
   $("#btnDemo").onclick = loadDemo;
   $("#btnReset").onclick = async () => {
-    if (!confirm("Reset all text and remove uploaded files?")) return;
-    state = DEFAULT_STATE();
+    if (!confirm("Reset the whole project to a blank template and remove all uploaded photos/videos?")) return;
+    state = blankProject();
     saveState();
     for (const slot of Object.keys(Assets.items)) await Assets.remove(slot);
     applyBindings(); renderCardsEditor(); renderEpisodesEditor(); renderStarPicker(); renderNextPlacement(); updateNextSizeUI(); refreshAllFileUI();
+    updateTrimBar();
     Player.refreshTimeline(); Player.seek(0);
   };
   $("#btnPng").onclick = () => {
@@ -813,17 +828,17 @@ const ExportUI = {
   $("#expAbort").onclick = () => { Exporter.cancelled = true; };
 
   window.addEventListener("keydown", (e) => {
-    const el = e.target;
-    const textEntry = el && el.matches && el.matches('input[type="text"], textarea, select, [contenteditable="true"]');
+    const active = document.activeElement;
     if (e.code === "Space") {
-      if (textEntry) return;            // let space type into text fields
+      if (isTextEntry(active)) return;   // typing in a text box → let it insert a space
       e.preventDefault();
-      // blur whatever is focused so space doesn't also toggle/activate it (or leave a focus ring)
-      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      Player.toggle();                  // play/pause the active preview
+      // otherwise space is play/pause only — blur so it doesn't also toggle/activate a control
+      if (active && active.blur && active.tagName !== "BODY") active.blur();
+      Player.toggle();
       return;
     }
-    if (textEntry || (el && el.matches && el.matches("input"))) return;
+    // arrow scrubbing only when no form control is focused
+    if (active && (isTextEntry(active) || /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName))) return;
     if (e.code === "ArrowRight") Player.seek(Player.t + (e.shiftKey ? 1 : 1 / 24));
     if (e.code === "ArrowLeft") Player.seek(Player.t - (e.shiftKey ? 1 : 1 / 24));
   });

@@ -71,6 +71,22 @@ function newAssetId() {
   return "u" + (state.meta.nextId++);
 }
 
+/* A blank template: keeps the Netflix-style UI wording (headings, buttons, nav) but
+   replaces every piece of USER content — titles, descriptions, card/episode names,
+   labels, timings — with neutral placeholders. Reset uses this and drops all uploads. */
+function blankProject() {
+  const s = DEFAULT_STATE();
+  s.choose.cards = s.choose.cards.map((c, i) => ({ img: c.img, label: "Event " + (i + 1), badge: "", adj: imgAdj() }));
+  s.title.title = "Your Title";
+  s.title.desc = "Add your description here.\nTell your story in a line or two.\nAnd a closing line.";
+  s.title.badgeText = "SERIES";
+  s.title.stars = 5;
+  s.episodes.eps = s.episodes.eps.map((e, i) => ({ img: e.img, title: "Episode " + (i + 1), len: "30m", desc: "Add a one-line description.", adj: imgAdj() }));
+  s.player.episode = 'S01:E01 "EPISODE 1"';
+  s.nextep.title = "Episode name";
+  return s;
+}
+
 let state = DEFAULT_STATE();
 
 /* ---------- persistence: settings in localStorage ---------- */

@@ -50,12 +50,26 @@ const Exporter = {
     });
   },
 
-  pickVideoCodec(w, h) {
-    // High profile, Level 5.1 — permits high bitrate at 1080p and 4K alike
-    return "avc1.640033";
+  // choose the best supported encoder. tenBit prefers HEVC Main10 (10-bit) for less banding,
+  // then HEVC Main (8-bit), then H.264 High. Returns {vCfg, muxCodec, tenBit, label} or null.
+  async pickEncoder({ width, height, fps, bitrate, tenBit }) {
+    const attempts = [];
+    if (tenBit) {
+      attempts.push({ codec: "hvc1.2.4.L153.B0", mux: "hevc", tenBit: true, label: "HEVC Main10 · 10-bit" });
+      attempts.push({ codec: "hev1.2.4.L153.B0", mux: "hevc", tenBit: true, label: "HEVC Main10 · 10-bit" });
+      attempts.push({ codec: "hvc1.1.6.L153.B0", mux: "hevc", tenBit: false, label: "HEVC Main · 8-bit" });
+    }
+    attempts.push({ codec: "avc1.640033", mux: "avc", tenBit: false, label: "H.264 High · 8-bit" });
+    attempts.push({ codec: "avc1.4d0028", mux: "avc", tenBit: false, label: "H.264 Main · 8-bit" });
+    for (const a of attempts) {
+      const vCfg = { codec: a.codec, width, height, framerate: fps, bitrate, bitrateMode: "variable" };
+      const sup = await VideoEncoder.isConfigSupported(vCfg).catch(() => ({ supported: false }));
+      if (sup && sup.supported) return { vCfg, muxCodec: a.mux, tenBit: a.tenBit, label: a.label };
+    }
+    return null;
   },
 
-  async exportVideo({ width = 1920, height = 1080, fps = 24, onProgress = () => {}, maxSeconds = null, timeline = null, bitrate = null, startSec = 0, endSec = null } = {}) {
+  async exportVideo({ width = 1920, height = 1080, fps = 24, onProgress = () => {}, maxSeconds = null, timeline = null, bitrate = null, startSec = 0, endSec = null, tenBit = false } = {}) {
     this.cancelled = false;
     if (!("VideoEncoder" in window)) throw new Error("This browser has no WebCodecs — use Chrome or Edge to export.");
 
@@ -80,27 +94,23 @@ const Exporter = {
       try { useAudio = (await AudioEncoder.isConfigSupported(aCfg)).supported; } catch (e) { useAudio = false; }
     }
 
-    // video codec check with fallbacks
+    // video codec: prefer 10-bit HEVC when asked, with graceful fallback to 8-bit H.264
     const bps = bitrate || (height > 1080 ? 80_000_000 : 24_000_000);
-    let vCfg = {
-      codec: this.pickVideoCodec(width, height),
-      width, height, framerate: fps,
-      bitrate: bps, bitrateMode: "variable",
-    };
-    let sup = await VideoEncoder.isConfigSupported(vCfg).catch(() => ({ supported: false }));
-    if (!sup.supported) {
-      vCfg.codec = "avc1.4d0028"; // Main profile fallback
-      sup = await VideoEncoder.isConfigSupported(vCfg).catch(() => ({ supported: false }));
+    const enc = await this.pickEncoder({ width, height, fps, bitrate: bps, tenBit });
+    if (!enc) {
+      throw new Error(height > 1080
+        ? "4K export isn’t supported by this browser’s encoder — try 1080p, or use Chrome/Edge."
+        : "Video encoding isn’t supported in this browser — use Chrome or Edge.");
     }
-    if (!sup.supported && height > 1080) throw new Error("4K H.264 not supported by this browser’s encoder — try 1080p.");
-    if (!sup.supported) throw new Error("H.264 encoding not supported in this browser — use Chrome or Edge.");
+    const vCfg = enc.vCfg;
+    this.lastCodecLabel = enc.label; // surfaced in the done message
 
     const target = new Mp4Muxer.ArrayBufferTarget();
     const muxOpts = {
       target,
       fastStart: "in-memory",
       firstTimestampBehavior: "offset",
-      video: { codec: "avc", width, height, frameRate: fps },
+      video: { codec: enc.muxCodec, width, height, frameRate: fps },
     };
     if (useAudio) muxOpts.audio = { codec: "aac", sampleRate: 48000, numberOfChannels: 2 };
     const muxer = new Mp4Muxer.Muxer(muxOpts);
