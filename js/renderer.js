@@ -911,12 +911,14 @@ const Rdr = {
   SUB_BAR: "rgba(231,225,243,0.95)", // light-lavender highlight, dark text (matches the reference)
   SUB_INK: "#1b1b22",
 
-  // offset for a next-ep animation; k=0 placed, k=1 fully off-position (fade is alpha-only elsewhere)
-  animOffset(name, k) {
-    if (name === "slide-up") return { dx: 0, dy: k * 90, scl: 1 };
-    if (name === "slide-down") return { dx: 0, dy: -k * 90, scl: 1 };
-    if (name === "slide-left") return { dx: -k * 160, dy: 0, scl: 1 };
-    if (name === "slide-right") return { dx: k * 160, dy: 0, scl: 1 };
+  // offset for a next-ep animation; k=0 placed, k=1 fully off-position.
+  // slides travel all the way off the relevant screen edge so they can play at 100% opacity.
+  nextEpOffset(name, k, x, y, dim) {
+    const M = 40; // clearance past the edge
+    if (name === "slide-right") return { dx: k * (this.W - x + M), dy: 0, scl: 1 };
+    if (name === "slide-left") return { dx: -k * (x + dim.w + M), dy: 0, scl: 1 };
+    if (name === "slide-up") return { dx: 0, dy: k * (this.H - y + M), scl: 1 };   // enters/exits past the bottom
+    if (name === "slide-down") return { dx: 0, dy: -k * (y + dim.h + M), scl: 1 }; // enters/exits past the top
     if (name === "scale") return { dx: 0, dy: 0, scl: 1 - 0.18 * k };
     return { dx: 0, dy: 0, scl: 1 }; // fade → alpha only
   },
@@ -927,20 +929,23 @@ const Rdr = {
     ctx.fillStyle = CHROMA_GREEN; // green screen so the card composites over your footage
     ctx.fillRect(0, 0, this.W, this.H);
 
+    const dim = this.nextEpSize(st.size);
+    const { x, y } = this.nextEpPos(st.placement, dim.w, dim.h);
     const inP = easeOut(prog(lt, 0.15, 0.9));
     const outP = prog(lt, sc.dur - 0.45, sc.dur - 0.05);
-    const alpha = inP * (1 - outP);
+
+    // entrance uses the in-animation; exit uses the out-animation (defaults to matching the
+    // in, so the card leaves the same way it arrived). Only one is active at a time.
+    const inName = st.animation;
+    const outName = (st.animOut && st.animOut !== "match") ? st.animOut : st.animation;
+    const exiting = outP > 0;
+    const name = exiting ? outName : inName;
+    const off = this.nextEpOffset(name, exiting ? easeIn(outP) : (1 - inP), x, y, dim);
+    // slides move fully off-screen, so they play at 100% opacity (no green showing through);
+    // only fade / scale actually change opacity at the edges
+    const alpha = name.indexOf("slide") === 0 ? 1 : (exiting ? (1 - outP) : inP);
 
     if (alpha > 0) {
-      const dim = this.nextEpSize(st.size);
-      const { x, y } = this.nextEpPos(st.placement, dim.w, dim.h);
-
-      // entrance uses the in-animation; exit uses the out-animation (defaults to matching
-      // the in, so the card leaves the same way it arrived). Only one is active at a time.
-      const outName = (st.animOut && st.animOut !== "match") ? st.animOut : st.animation;
-      const off = outP > 0 ? this.animOffset(outName, easeIn(outP))
-                           : this.animOffset(st.animation, 1 - inP);
-
       ctx.save();
       ctx.globalAlpha = alpha;
       const ccx = x + dim.w / 2, ccy = y + dim.h / 2;
