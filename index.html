@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="vendor/fa/css/all.min.css">
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
     <details open class="sec">
       <summary><input type="checkbox" data-bind="title.enabled" data-type="check" class="sec-check"> 3 · Title page</summary>
       <div class="sec-body">
-        <div class="filerow"><span>Background image / video</span><button class="btn tiny" data-file="titlemedia" data-accept="image/*,video/*">Upload…</button><span class="fname" id="fname-titlemedia">—</span></div>
+        <div class="filerow"><span>Background</span><button class="btn tiny" data-file="titlemedia" data-accept="image/*,video/*">Upload…</button><span class="fname" id="fname-titlemedia">—</span></div>
         <img class="thumb" id="thumb-titlebg" alt="" hidden>
         <p class="hint">Upload one photo <em>or</em> video for the title background — a video plays, a photo shows as a still.</p>
         <label class="row"><span>Main title</span><input data-bind="title.title" data-type="text"></label>
@@ -78,8 +78,9 @@
           <label class="row"><span>Info button</span><input data-bind="title.moreText" data-type="text" class="short"></label>
         </div>
         <label class="row"><span>Close button</span><input data-bind="title.closeText" data-type="text" class="short"></label>
-        <label class="row"><span>Top menu (comma separated)</span><input data-bind="title.nav" data-type="text"></label>
-        <label class="row"><span>Bottom tabs (comma separated)</span><input data-bind="title.tabs" data-type="text"></label>
+        <label class="row"><span>Top menu</span><input data-bind="title.nav" data-type="text"></label>
+        <label class="row"><span>Bottom tabs</span><input data-bind="title.tabs" data-type="text"></label>
+        <p class="hint">Top menu &amp; bottom tabs are comma-separated lists.</p>
         <label class="row"><span>Duration</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="title.duration" data-type="num" min="3.5" max="8" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
       </div>
     </details>
@@ -104,7 +105,7 @@
         <p class="hint">The film area is a solid green screen — composite your actual footage into it later. The Netflix-style controls animate on top.</p>
         <label class="row"><span>Episode label</span><input data-bind="player.episode" data-type="text"></label>
         <label class="row"><span>Scene length</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="player.duration" data-type="num" min="3" max="60" step="0.5"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
-        <label class="row"><span>Controls visible for</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="player.chromeHold" data-type="num" min="1" max="6" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
+        <label class="row"><span>Controls for</span><div class="stepper"><button type="button" class="step step-dn" tabindex="-1">−</button><input type="number" data-bind="player.chromeHold" data-type="num" min="1" max="6" step="0.1"><button type="button" class="step step-up" tabindex="-1">＋</button></div></label>
         <div class="row2">
           <label class="row"><span>Left label</span><input data-bind="player.speedText" data-type="text" class="short"></label>
           <label class="row"><span>Center label</span><input data-bind="player.lockText" data-type="text" class="short"></label>
@@ -191,7 +192,7 @@
               <option value="max">Maximum</option>
             </select></label>
           <label class="row"><span>10-bit HEVC</span><input type="checkbox" class="toggle" id="exp10bit"></label>
-          <label class="row"><span>File name</span><input id="expName" type="text" value="wedding-opener"></label>
+          <label class="row"><span>File name</span><input id="expName" type="text" placeholder="wedding-opener"></label>
           <button class="btn primary block" id="expStart"><i class="fa-solid fa-download"></i> Export MP4</button>
           <p class="hint" id="expHint">Rendered frame-by-frame with sound (logo-intro audio, clicks, music) into an MP4. Turn on <b>10-bit HEVC</b> for the smoothest gradients (falls back to H.264 if your browser can’t encode it). “Individual sections” saves each scene as its own file. Use Chrome/Edge for export.</p>
         </div>
@@ -242,10 +243,10 @@
 <input type="file" id="hiddenFile" hidden>
 
 <script src="vendor/mp4-muxer.min.js"></script>
-<script src="js/state.js?v=18"></script>
-<script src="js/audio.js?v=18"></script>
-<script src="js/renderer.js?v=18"></script>
-<script src="js/export.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
+<script src="js/state.js?v=19"></script>
+<script src="js/audio.js?v=19"></script>
+<script src="js/renderer.js?v=19"></script>
+<script src="js/export.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
 </body>
 </html>

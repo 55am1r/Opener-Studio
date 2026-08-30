@@ -790,6 +790,7 @@ const ExportUI = {
     for (const slot of Object.keys(Assets.items)) await Assets.remove(slot);
     applyBindings(); renderCardsEditor(); renderEpisodesEditor(); renderStarPicker(); renderNextPlacement(); updateNextSizeUI(); refreshAllFileUI();
     updateTrimBar();
+    $("#expName").value = ""; // fall back to the placeholder
     Player.refreshTimeline(); Player.seek(0);
   };
   $("#btnPng").onclick = () => {
