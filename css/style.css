@@ -238,13 +238,14 @@ input[type="radio"]:checked::after {
 .starbtn:hover { transform: scale(1.15); }
 
 /* next-episode 9-position grid */
-.pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.pos-grid { display: grid; grid-template-columns: repeat(3, 42px); gap: 6px; margin-top: 4px; justify-content: start; }
 .pos-cell {
   display: flex; align-items: center; justify-content: center;
-  padding: 12px 0; background: #141418; color: #6a6a72;
-  border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+  padding: 6px 0; background: #141418; color: #6a6a72;
+  border: 1px solid var(--line); border-radius: 7px; cursor: pointer;
   transition: background .12s, color .12s, border-color .12s;
 }
+.pos-cell svg { width: 30px; height: 21px; }
 .pos-cell:hover { color: #c9c9d0; border-color: #3a3a44; }
 .pos-cell.on { background: #2a2a31; color: #fff; border-color: #4a4a55; }
 
